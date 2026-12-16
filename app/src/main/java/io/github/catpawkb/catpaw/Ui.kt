@@ -76,7 +76,13 @@ object Ui {
                 changed = true
             }
         }
-        if (v is ViewGroup) for (i in 0 until v.childCount) changed = spaceButtons(v.getChildAt(i), gap) or changed
+        if (v is ViewGroup) {
+            // 先把子 view 抄一份再一個一個看：補邊距會讓畫面重新排版，途中如果有東西把子 view 拿掉
+            // （例如主題工作室的面板重建），照原本的數量去拿會拿到不存在的，App 就閃退了（Android 17 上遇過）
+            val kids = ArrayList<View>(v.childCount)
+            for (i in 0 until v.childCount) v.getChildAt(i)?.let { kids.add(it) }
+            for (c in kids) changed = spaceButtons(c, gap) or changed
+        }
         return changed
     }
 }
