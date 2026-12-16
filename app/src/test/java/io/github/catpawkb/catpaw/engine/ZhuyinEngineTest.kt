@@ -39,6 +39,24 @@ class ZhuyinEngineTest {
 
     @Test fun singleChar() = assertEquals("你", convert("ㄋㄧˇ"))
 
+    /**
+     * 卡頓紀錄抓到的：打字時第一次判斷「注音能不能接成一個音」要先整理整份詞庫（手機上卡了 0.66 秒）。
+     * 現在載入詞庫（在背景）時就整理好，打字時只是查表。
+     */
+    @Test fun syllablePrefixReadyAfterLoad() {
+        val d = File("src/main/assets/zhuyin.dict").inputStream().use { ZhuyinDict.load(it) }
+        val t0 = System.nanoTime()
+        val yes = d.isSyllablePrefix("ㄋㄧ")
+        val ms = (System.nanoTime() - t0) / 1e6
+        println("first isSyllablePrefix: $ms ms")
+        assertTrue(yes)
+        assertTrue(d.isSyllablePrefix("ㄋ"))
+        assertTrue(d.isSyllablePrefix("ㄦ"))
+        assertTrue(!d.isSyllablePrefix("ㄋㄧㄦ"))
+        assertTrue("第一次查要很快（$ms ms）", ms < 20)
+        assertEquals(setOf("ㄋ", "ㄋㄧ", "ㄏ", "ㄏㄠ"), ZhuyinDict.prefixesOf(listOf("ㄋㄧˇ ㄏㄠˇ", "ㄋㄧ")))
+    }
+
     @Test fun phrase() = assertEquals("你好", convert("ㄋㄧˇㄏㄠˇ"))
 
     @Test fun firstToneWithSpace() = assertEquals("今天", convert("ㄐㄧㄣ ㄊㄧㄢ "))

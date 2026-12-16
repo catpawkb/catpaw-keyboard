@@ -19,6 +19,12 @@ class Entry(val phrase: String, val reading: String, val score: Float, val user:
 class ZhuyinDict private constructor(
     private val index: HashMap<String, ArrayList<Entry>>,
     private val assoc: HashMap<Char, List<String>>,
+    /**
+     * 詞庫裡出現過的音（不含聲調）的所有開頭，例如「ㄋ」「ㄋㄧ」都是；「ㄋㄧㄦ」不是。
+     * 打字沒打聲調時，用來判斷下一個符號是接在這個音後面，還是另一個音的開始（ㄋㄧ ＋ ㄦ → 尼、爾）。
+     * 在背景載入詞庫時一起整理好：以前是打字時第一次用到才整理，17 萬筆要整理好一陣子，鍵盤會卡住。
+     */
+    private val syllablePrefixes: Set<String>,
 ) {
     /** 找出符合這串音節的所有詞，分數高的在前 */
     fun lookup(patterns: List<Pattern>): List<Entry> {
@@ -54,18 +60,6 @@ class ZhuyinDict private constructor(
 
     val size: Int get() = index.values.sumOf { it.size }
 
-    /**
-     * 詞庫裡出現過的音（不含聲調）的所有開頭，例如「ㄋ」「ㄋㄧ」都是；「ㄋㄧㄦ」不是。
-     * 打字沒打聲調時，用來判斷下一個符號是接在這個音後面，還是另一個音的開始（ㄋㄧ ＋ ㄦ → 尼、爾）。
-     */
-    private val syllablePrefixes: Set<String> by lazy {
-        val bodies = HashSet<String>()
-        for (bucket in index.values) for (e in bucket) for (s in e.syllables) bodies.add(Bpmf.split(s).first)
-        val out = HashSet<String>()
-        for (b in bodies) for (i in 1..b.length) out.add(b.substring(0, i))
-        out
-    }
-
     /** 這串注音（不含聲調）能不能是某個音的開頭 */
     fun isSyllablePrefix(body: String): Boolean = body in syllablePrefixes
 
@@ -86,6 +80,7 @@ class ZhuyinDict private constructor(
 
         fun load(input: InputStream, boosts: Map<String, Float> = emptyMap()): ZhuyinDict {
             val index = HashMap<String, ArrayList<Entry>>(60000)
+            val readings = HashSet<String>(100000)
             val assocBuild = HashMap<Char, ArrayList<Pair<String, Float>>>()
             BufferedReader(InputStreamReader(input, Charsets.UTF_8), 1 shl 16).use { r ->
                 while (true) {
@@ -100,6 +95,7 @@ class ZhuyinDict private constructor(
                     val sig = signatureOf(reading)
                     if (sig.length > MAX_PHRASE_LEN) continue
                     index.getOrPut(sig) { ArrayList(4) }.add(Entry(phrase, reading, score))
+                    readings.add(reading)
                     if (phrase.length in 2..4 && score > -6.5f) {
                         assocBuild.getOrPut(phrase[0]) { ArrayList() }.add(phrase.substring(1) to score)
                     }
@@ -110,7 +106,16 @@ class ZhuyinDict private constructor(
             for ((c, list) in assocBuild) {
                 assoc[c] = list.sortedByDescending { it.second }.map { it.first }.distinct().take(30)
             }
-            return ZhuyinDict(index, assoc)
+            return ZhuyinDict(index, assoc, prefixesOf(readings))
+        }
+
+        /** 所有讀音裡的音（去掉聲調），再列出每個音的所有開頭 */
+        internal fun prefixesOf(readings: Collection<String>): Set<String> {
+            val bodies = HashSet<String>()
+            for (r in readings) for (syl in r.split(' ')) if (syl.isNotEmpty()) bodies.add(Bpmf.split(syl).first)
+            val out = HashSet<String>()
+            for (b in bodies) for (i in 1..b.length) out.add(b.substring(0, i))
+            return out
         }
 
         internal fun signatureOf(reading: String): String {
