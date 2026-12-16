@@ -19,7 +19,7 @@
 | 最近用過的符號、表情、顏文字 | 放在「最近使用」 | 長按項目移除 |
 | 設定、主題、按鍵樣式 | 鍵盤外觀和手感 | 設定裡恢復預設 |
 | 你自己選的圖片和字體（貼圖、主題圖片、我的貼圖、自訂字體） | 顯示在鍵盤上 | 在設定或主題工作室裡刪除 |
-| 閃退紀錄（App 閃退時的錯誤訊息、App 和 Android 的版本、手機型號、當時在哪個畫面；最多 5 筆，不包含你打的字） | 讓你可以自己複製給開發者，幫忙找出問題。**不會自動傳送**，只有你按「複製」再貼給別人時才會離開手機 | 設定 →「閃退紀錄」→「刪除全部閃退紀錄」 |
+| 閃退紀錄（App 閃退時的錯誤訊息、App 和 Android 的版本、手機型號、當時在哪個畫面；最多 5 筆，不包含你打的字） | 讓你可以自己複製給開發者，幫忙找出問題。**不會自動傳送**，只有你按「複製」再貼給別人時才會離開手機 | 設定 →「開發者區域」→「閃退紀錄」→「刪除全部閃退紀錄」 |
 
 解除安裝本 App 時，上面所有資料都會一起刪除。
 
@@ -89,7 +89,7 @@ CatPaw Keyboard ("the App") is a Zhuyin (Bopomofo) input method for Android.
 - Recently used symbols, emoji and kaomoji.
 - Settings, themes and key styles.
 - Images and fonts you choose to import.
-- Crash logs: when the App crashes, it saves the error message, the App and Android versions, the device model and which screen was open (up to 5 logs; never what you type). They are never sent automatically; they leave your device only if you copy one and send it yourself. Delete them in Settings → 閃退紀錄.
+- Crash logs: when the App crashes, it saves the error message, the App and Android versions, the device model and which screen was open (up to 5 logs; never what you type). They are never sent automatically; they leave your device only if you copy one and send it yourself. Delete them in Settings → 開發者區域 → 閃退紀錄.
 
 Uninstalling the App deletes all of the above.
 

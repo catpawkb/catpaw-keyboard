@@ -3,6 +3,7 @@ package io.github.catpawkb.catpaw
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -265,10 +266,12 @@ class SettingsActivity : Activity() {
         PageInfo("tips", "💡 小提示", "打字的小技巧、桌面小工具", false, group = "其他"),
         PageInfo("privacy", "🔒 隱私權", "打的字只留在手機裡：存了什麼、怎麼刪", false, group = "其他"),
         PageInfo("licenses", "📜 開放原始碼授權", "注音詞庫、繁簡對照表、表情符號、字體的授權", false, group = "其他"),
-        PageInfo("crash", "🐞 閃退紀錄", "App 閃退時的錯誤訊息：只存在手機裡，可以複製給開發者", false, group = "其他"),
+        PageInfo("dev", "🛠 開發者區域", "閃退紀錄、版本資訊：幫忙測試、回報問題時用", false, group = "其他"),
         // 從「主題」頁跳進來，不列在首頁
         PageInfo("color", "🖌 自訂配色", "自己調鍵盤的 5 個顏色", true, parent = "look", listed = false),
         PageInfo("stickers", "🖼️ 功能鍵貼圖", "Enter、刪除、空白、?123、表情 換成圖片", true, parent = "look", listed = false),
+        // 從「開發者區域」點進來，不列在首頁
+        PageInfo("crash", "🐞 閃退紀錄", "App 閃退時的錯誤訊息：只存在手機裡，可以複製給開發者", false, parent = "dev", listed = false),
     )
 
     /** 從別頁的捷徑點進來的（例如主題頁的「字體」）：按返回回到那一頁，不回首頁 */
@@ -418,6 +421,7 @@ class SettingsActivity : Activity() {
             "tips" -> pageTips()
             "licenses" -> pageLicenses()
             "privacy" -> pagePrivacy()
+            "dev" -> pageDev()
             "crash" -> pageCrash()
             "layout" -> pageLayout()
             "stickers" -> pageStickers()
@@ -1493,6 +1497,33 @@ class SettingsActivity : Activity() {
                 android.widget.Toast.makeText(this, PRIVACY_URL, android.widget.Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    /** 版本資訊＋手機資訊（開發者區域，回報問題時用） */
+    internal fun deviceInfoText(): String =
+        versionText() + "\n套件：$packageName\nAndroid ${Build.VERSION.RELEASE}（API ${Build.VERSION.SDK_INT}）\n手機：${Build.MANUFACTURER} ${Build.MODEL}"
+
+    /** 開發者區域：給幫忙測試的人用的工具（閃退紀錄、版本資訊），平常用不到 */
+    private fun pageDev() {
+        note("這裡是給幫忙測試、回報問題用的。平常用鍵盤不需要動這裡的東西。")
+        section("版本資訊")
+        val info = deviceInfoText()
+        root.addView(TextView(this).apply {
+            text = info
+            textSize = 14f
+            typeface = Typeface.MONOSPACE
+            setTextIsSelectable(true)
+            setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt())
+        })
+        button("📋 複製版本資訊") {
+            getSystemService(android.content.ClipboardManager::class.java)
+                .setPrimaryClip(android.content.ClipData.newPlainText("貓爪鍵盤版本", info))
+            android.widget.Toast.makeText(this, "已複製", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        section("閃退紀錄")
+        val n = CrashLog.list(this).size
+        note(if (n == 0) "目前沒有閃退紀錄 🎉" else "有 $n 筆閃退紀錄" + if (CrashLog.hasUnseen(this)) "（有新的）" else "")
+        button("🐞 看閃退紀錄") { showPage("crash") }
     }
 
     /** 閃退紀錄：看、複製、清除（紀錄只存在手機裡，要自己複製才會給別人） */

@@ -93,6 +93,28 @@ class CrashLogTest {
         assertTrue(texts(home).any { it == "目前沒有閃退紀錄 🎉" })
     }
 
+    @Test fun crashLogLivesInDeveloperArea() {
+        CrashLog.write(ctx, Thread.currentThread(), boom("開發者區域"))
+        CrashLog.markSeen(ctx)
+        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        fun texts() = views(a.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }
+        // 首頁「其他」只有開發者區域，閃退紀錄藏在裡面
+        assertTrue(texts().any { it.contains("🛠 開發者區域") })
+        assertFalse(texts().any { it.contains("🐞 閃退紀錄") })
+        a.javaClass.getDeclaredMethod("showPage", String::class.java, Boolean::class.javaPrimitiveType)
+            .apply { isAccessible = true }.invoke(a, "dev", false)
+        ShadowLooper.idleMainLooper()
+        assertEquals("dev", a.page)
+        assertTrue("版本資訊", texts().any { it.startsWith("貓爪鍵盤") && it.contains("版本") && it.contains("手機：") })
+        assertTrue(texts().any { it == "有 1 筆閃退紀錄" })
+        (views(a.window.decorView).first { it is Button && it.text == "🐞 看閃退紀錄" } as Button).performClick()
+        ShadowLooper.idleMainLooper()
+        assertEquals("crash", a.page)
+        assertTrue(texts().any { it == "java.lang.IllegalStateException：開發者區域" })
+        // 返回：回到開發者區域，不是首頁
+        assertEquals("dev", a.javaClass.getDeclaredMethod("parentOf", String::class.java).apply { isAccessible = true }.invoke(a, "crash"))
+    }
+
     @Test fun pageWithoutLogs() {
         val a = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra("page", "crash")).setup().get()
         assertTrue(views(a.window.decorView).filterIsInstance<TextView>().any { it.text == "目前沒有閃退紀錄 🎉" })
