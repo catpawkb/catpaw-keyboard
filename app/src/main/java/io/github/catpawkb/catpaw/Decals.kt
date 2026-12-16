@@ -202,10 +202,27 @@ object Decals {
         val s = minOf(1f, maxPx.toFloat() / maxOf(src.width, src.height))
         val bmp = if (s < 1f) Bitmap.createScaledBitmap(src, maxOf(1, (src.width * s).toInt()), maxOf(1, (src.height * s).toInt()), true) else src
         val compact = Prefs(ctx).imageCompact
-        val name = newName(ctx, if (compact) "webp" else "png")
-        File(dir(ctx), name).writeBytes(encode(bmp, compact))
+        return writeNew(ctx, encode(bmp, compact), if (compact) "webp" else "png")
+    }
+
+    /**
+     * 存一張圖：手機裡已經有內容一模一樣的，就直接用那一張，不再多存一份
+     * （例如在好幾顆按鍵各選一次同一張照片、匯入有很多份同一張圖的主題檔）。
+     * 共用是安全的：圖檔存了就不會再改（每次存都是新檔名），刪圖也只刪
+     * 「沒有任何主題在用」的（[ThemeStore.cleanupImages]），改其中一顆不會動到其他顆。
+     */
+    private fun writeNew(ctx: Context, bytes: ByteArray, ext: String): String {
+        existingSame(ctx, bytes, ext)?.let { return it }
+        val name = newName(ctx, ext)
+        File(dir(ctx), name).writeBytes(bytes)
         return name
     }
+
+    /** 手機裡內容一模一樣的圖（先比大小，一樣大才比內容） */
+    private fun existingSame(ctx: Context, bytes: ByteArray, ext: String): String? =
+        dir(ctx).listFiles()?.firstOrNull { f ->
+            f.isFile && f.name.endsWith(".$ext") && safeName(f.name) && f.length() == bytes.size.toLong() && f.readBytes().contentEquals(bytes)
+        }?.name
 
     private fun newName(ctx: Context, ext: String): String {
         var name = "decal_${System.currentTimeMillis()}.$ext"
@@ -242,16 +259,10 @@ object Decals {
     fun storeBytes(ctx: Context, bytes: ByteArray, keepGif: Boolean = false, maxPx: Int = MAX_PX): String? {
         val bmp = decodeCapped(bytes, maxPx) ?: return null // 順便確認真的是圖片
         // 會動的 GIF 照原檔存；但尺寸太大的（檔案小、畫面超大，會把記憶體吃光）只留縮小的第一格
-        if (keepGif && isGif(bytes) && bytes.size <= MAX_GIF_BYTES && fitsIn(bytes, maxPx)) {
-            val name = newName(ctx, "gif")
-            File(dir(ctx), name).writeBytes(bytes)
-            return name
-        }
+        if (keepGif && isGif(bytes) && bytes.size <= MAX_GIF_BYTES && fitsIn(bytes, maxPx)) return writeNew(ctx, bytes, "gif")
         // 本來就是 WebP、也不用縮小（例如省空間模式匯出的主題檔）：照原檔存，不要再壓一次
         if (isWebp(bytes) && maxOf(bmp.width, bmp.height) <= maxPx && bytesSize(bytes)?.let { it == bmp.width to bmp.height } == true) {
-            val name = newName(ctx, "webp")
-            File(dir(ctx), name).writeBytes(bytes)
-            return name
+            return writeNew(ctx, bytes, "webp")
         }
         return storeBitmap(ctx, bmp, maxPx)
     }

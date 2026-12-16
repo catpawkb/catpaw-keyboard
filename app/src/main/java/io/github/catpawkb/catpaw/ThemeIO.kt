@@ -107,12 +107,49 @@ object ThemeIO {
             val list = Decals.load(prefs)
             if (list.isNotEmpty()) o.put("decals", Decals.exportJson(ctx, list))
         }
+        dedupeImages(o)
         // WebP 的圖在主題檔裡改叫 .png：舊版 App 只認得 .png／.gif 的名字，不改的話那些圖匯入時會被丟掉。
         // 只是名字，匯入時看的是檔案內容，新版、舊版都讀得出來
         return WEBP_NAME.replace(o.toString(2), "$1_w.png")
     }
 
     private val WEBP_NAME = Regex("(decal_[0-9_]+)\\.webp")
+
+    /**
+     * 內容一模一樣的圖只放一份進主題檔：其他檔名的那幾份拿掉，用到它們的地方（按鍵底圖、快捷列按鈕圖、
+     * 頁數條小圖示、按鍵動畫的圖、貼上的圖案）都改成指向留下來的那一份。
+     * 大小、位置、角度、裁切這些都記在「用到它的地方」，不在圖片裡，所以共用一份畫出來完全一樣。
+     * 只在同一區（按鍵用的圖、圖案用的圖）裡合併，舊版 App 匯入時找得到。
+     */
+    internal fun dedupeImages(o: JSONObject) {
+        val rename = HashMap<String, String>()
+        fun dedupe(imgs: JSONObject?) {
+            if (imgs == null) return
+            val first = HashMap<String, String>() // 圖片內容 → 留下來的檔名
+            for (n in imgs.keys().asSequence().toList().sorted()) {
+                val b64 = imgs.optString(n)
+                val keep = first[b64]
+                if (keep == null) first[b64] = n else { rename[n] = keep; imgs.remove(n) }
+            }
+        }
+        dedupe(o.optJSONObject("effectImages"))
+        dedupe(o.optJSONObject("decals")?.optJSONObject("images"))
+        if (rename.isEmpty()) return
+        fun fix(s: String): String = rename[s]
+            ?: s.takeIf { it.startsWith(Decal.FILE) }?.let { rename[it.removePrefix(Decal.FILE)] }?.let { Decal.FILE + it }
+            ?: s
+        fun walk(v: Any?) {
+            when (v) {
+                is JSONObject -> for (k in v.keys().asSequence().toList()) {
+                    when (val c = v.opt(k)) { is String -> v.put(k, fix(c)); else -> walk(c) }
+                }
+                is JSONArray -> for (i in 0 until v.length()) {
+                    when (val c = v.opt(i)) { is String -> v.put(i, fix(c)); else -> walk(c) }
+                }
+            }
+        }
+        walk(o)
+    }
 
     // ---------- 匯入 ----------
 
