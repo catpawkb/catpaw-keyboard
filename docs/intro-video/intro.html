@@ -183,9 +183,9 @@ function studioScene(t){
     <img src="assets/keys/key-${st_.key}-stage${i+1}.webp" style="position:absolute;inset:0;width:100%;height:100%;border-radius:36px;opacity:${km};box-shadow:0 14px 34px #0008"></div>`;
   if(t>=M){ const a=clamp((t-M)/0.7); for(let j=0;j<7;j++){ const ang=j/7*Math.PI*2+0.3; const r=kh*0.55+160*easeOut(a);
     h+=`<div class="particle" style="left:${540+Math.cos(ang)*r*1.2}px;top:${635+Math.sin(ang)*r}px;opacity:${1-a};transform:scale(${1.2-0.5*a}) rotate(${a*160}deg)">${STAR}</div>`; } }
-  // 這一步在做什麼（整頁唯一的說明）
+  // 這一步在做什麼（整頁唯一的說明）：放在標題正下方，從上往下看是 標題 → 這一步 → 按鍵 → 鍵盤
   const op=clamp((t-tb-0.1)/0.3)*out;
-  h+=`<div class="abs big" style="top:${KT+842*K+60}px;opacity:${op}"><span class="pill" style="font-size:44px">${st_.text}</span></div>`;
+  h+=`<div class="abs big" style="top:${292+(1-easeOut((t-tb-0.1)/0.35))*-20}px;opacity:${op}"><span class="pill" style="font-size:44px">${st_.text}</span></div>`;
   $("stage").innerHTML=h;
 }
 
