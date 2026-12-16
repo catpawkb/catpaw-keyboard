@@ -1485,9 +1485,9 @@ class SettingsActivity : Activity() {
     /** 隱私權：App 裡的簡短版，完整版在 docs/privacy-policy.md（商店頁填的也是那個網址） */
     private fun pagePrivacy() {
         note("🐾 貓爪鍵盤沒有網路權限，不能連上網路，所以你打的字、設定和圖片都只留在這支手機裡，不會傳給任何人（包括我們）。沒有廣告、沒有追蹤、不用註冊。")
-        note("手機裡會存的東西：\n・選字記憶（你挑過的字、英文常打的字）\n・剪貼簿紀錄（最多 20 筆，沒釘選的預設 1 小時後自動刪掉，可以在剪貼簿頁改）\n・最近用過的符號、表情\n・設定、主題，還有你自己選的圖片和字體\n・閃退紀錄（App 閃退時的錯誤訊息，最多 5 筆，不會有你打的字）")
+        note("手機裡會存的東西：\n・選字記憶（你挑過的字、英文常打的字）\n・剪貼簿紀錄（最多 20 筆，沒釘選的預設 1 小時後自動刪掉，可以在剪貼簿頁改）\n・最近用過的符號、表情\n・設定、主題，還有你自己選的圖片和字體\n・閃退紀錄（App 閃退時的錯誤訊息，最多 5 筆，不會有你打的字）\n・卡頓紀錄（只有在開發者區域打開時才記：慢的按鍵花了多久、在哪個 App 打字，不會有你打的字）")
         note("特別不記的：\n・密碼欄位\n・無痕模式（例如瀏覽器的無痕分頁）\n・標成機密的剪貼簿內容（例如密碼管理 App 複製的）")
-        note("Android 的系統備份可能會把設定、主題和選字記憶備份到你自己的 Google 帳號（我們看不到），剪貼簿紀錄和閃退紀錄不會備份。解除安裝貓爪鍵盤，所有資料都會一起刪掉。")
+        note("Android 的系統備份可能會把設定、主題和選字記憶備份到你自己的 Google 帳號（我們看不到），剪貼簿紀錄、閃退紀錄和卡頓紀錄不會備份。解除安裝貓爪鍵盤，所有資料都會一起刪掉。")
         button("清除學習紀錄…") { showPage("candidate") }
         button("剪貼簿紀錄開關、清除…") { showPage("clip") }
         button("看完整的隱私權政策（開啟網頁）") {
@@ -1524,6 +1524,36 @@ class SettingsActivity : Activity() {
         val n = CrashLog.list(this).size
         note(if (n == 0) "目前沒有閃退紀錄 🎉" else "有 $n 筆閃退紀錄" + if (CrashLog.hasUnseen(this)) "（有新的）" else "")
         button("🐞 看閃退紀錄") { showPage("crash") }
+
+        section("卡頓紀錄")
+        note("打字覺得「按下去卡一下，字才出來」的時候用。開著時，慢的按鍵會被記下來：花了多久、慢在哪一步（處理按鍵、送字給 App、存學習紀錄、畫鍵盤），還有當時在哪一頁、組了幾個音、有沒有動畫、用哪個主題、在哪個 App 打字。不會記你打的字。")
+        val on = LagLog.enabled
+        button(if (on) "⏹ 停止記錄卡頓" else "▶ 開始記錄卡頓") {
+            LagLog.setEnabled(this, !on)
+            android.widget.Toast.makeText(this, if (!on) "開始記錄了，照平常打字就好" else "停止記錄了", android.widget.Toast.LENGTH_SHORT).show()
+            showPage("dev")
+        }
+        val lag = LagLog.lines(this)
+        note(if (lag.isEmpty()) (if (on) "記錄中，目前還沒有慢的按鍵 🎉" else "目前沒有卡頓紀錄") else "有 ${lag.size} 筆卡頓紀錄（最多留 ${LagLog.MAX_LINES} 筆）")
+        if (lag.isNotEmpty()) {
+            root.addView(TextView(this).apply {
+                text = lag.takeLast(5).reversed().joinToString("\n\n")
+                textSize = 11f
+                typeface = Typeface.MONOSPACE
+                setTextIsSelectable(true)
+                setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt())
+            })
+            button("📋 複製卡頓紀錄") {
+                val text = "貓爪鍵盤 卡頓紀錄\n" + deviceInfoText() + "\n\n" + lag.joinToString("\n")
+                getSystemService(android.content.ClipboardManager::class.java)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("貓爪鍵盤卡頓紀錄", text))
+                android.widget.Toast.makeText(this, "已複製，貼給開發者就可以了", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            button("🗑 刪除卡頓紀錄") {
+                LagLog.clear(this)
+                showPage("dev")
+            }
+        }
     }
 
     /** 閃退紀錄：看、複製、清除（紀錄只存在手機裡，要自己複製才會給別人） */

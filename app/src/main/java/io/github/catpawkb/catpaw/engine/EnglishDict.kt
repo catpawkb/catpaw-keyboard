@@ -221,7 +221,7 @@ class EnglishUser(private val file: File?) {
         if (!dirty) return
         dirty = false
         try {
-            f.writeText(words.entries.joinToString("") { "${it.key}\t${it.value.first}\t${it.value.second}\n" })
+            io.github.catpawkb.catpaw.LagLog.learn { f.writeText(words.entries.joinToString("") { "${it.key}\t${it.value.first}\t${it.value.second}\n" }) }
         } catch (_: Exception) {
         }
     }

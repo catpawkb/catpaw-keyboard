@@ -20,6 +20,7 @@
 | 設定、主題、按鍵樣式 | 鍵盤外觀和手感 | 設定裡恢復預設 |
 | 你自己選的圖片和字體（貼圖、主題圖片、我的貼圖、自訂字體） | 顯示在鍵盤上 | 在設定或主題工作室裡刪除 |
 | 閃退紀錄（App 閃退時的錯誤訊息、App 和 Android 的版本、手機型號、當時在哪個畫面；最多 5 筆，不包含你打的字） | 讓你可以自己複製給開發者，幫忙找出問題。**不會自動傳送**，只有你按「複製」再貼給別人時才會離開手機 | 設定 →「開發者區域」→「閃退紀錄」→「刪除全部閃退紀錄」 |
+| 卡頓紀錄（只有你在「開發者區域」打開時才記：慢的按鍵花了多久、慢在哪一步、當時在鍵盤哪一頁、組了幾個音、用哪個主題、在哪個 App 打字；最多 200 筆，不包含你打的字） | 找出打字時卡頓的原因，可以自己複製給開發者。**不會自動傳送** | 設定 →「開發者區域」→「停止記錄卡頓」「刪除卡頓紀錄」 |
 
 解除安裝本 App 時，上面所有資料都會一起刪除。
 
@@ -47,7 +48,7 @@
 
 如果你的手機開啟了 Android 的「備份」功能，Android 系統可能會把本 App 的設定、主題、圖片和選字記憶，一起備份到**你自己的 Google 帳號**，換手機時可以還原。這是 Android 系統和 Google 提供的功能，我們（開發者）無法讀取這些備份。
 
-**剪貼簿紀錄和閃退紀錄不會被備份，也不會在換手機時被搬過去。**
+**剪貼簿紀錄、閃退紀錄和卡頓紀錄不會被備份，也不會在換手機時被搬過去。**
 
 如果不想備份，可以到手機的「設定 → Google → 備份」關閉。
 
@@ -90,6 +91,7 @@ CatPaw Keyboard ("the App") is a Zhuyin (Bopomofo) input method for Android.
 - Settings, themes and key styles.
 - Images and fonts you choose to import.
 - Crash logs: when the App crashes, it saves the error message, the App and Android versions, the device model and which screen was open (up to 5 logs; never what you type). They are never sent automatically; they leave your device only if you copy one and send it yourself. Delete them in Settings → 開發者區域 → 閃退紀錄.
+- Lag logs (only if you turn them on in Settings → 開發者區域): how long slow key presses took and which step was slow, which keyboard page and theme were in use, how many syllables were being composed, and which app you were typing in (up to 200 entries; never what you type). Never sent automatically.
 
 Uninstalling the App deletes all of the above.
 
@@ -103,7 +105,7 @@ Uninstalling the App deletes all of the above.
 
 **Stickers:** When you send one of your stickers, the receiving app gets temporary read access to that image only.
 
-**Android backup:** If Android backup is enabled on your device, the system may back up the App's settings, themes, images and learned words to your own Google account. The developer cannot access these backups. Clipboard history and crash logs are excluded from backup and device transfer.
+**Android backup:** If Android backup is enabled on your device, the system may back up the App's settings, themes, images and learned words to your own Google account. The developer cannot access these backups. Clipboard history, crash logs and lag logs are excluded from backup and device transfer.
 
 **Android's keyboard warning:** Android shows the same warning for every third-party keyboard. The App has no internet permission, and what you type never leaves your device.
 

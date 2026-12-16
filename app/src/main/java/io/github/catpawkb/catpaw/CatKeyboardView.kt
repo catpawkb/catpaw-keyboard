@@ -491,6 +491,14 @@ class CatKeyboardView(
     // ---------- 畫圖 ----------
 
     override fun onDraw(c: Canvas) {
+        // 卡頓紀錄開著的時候：量畫一次鍵盤要多久
+        if (!LagLog.enabled) { drawKeyboard(c); return }
+        val t0 = System.nanoTime()
+        drawKeyboard(c)
+        LagLog.drew(System.nanoTime() - t0)
+    }
+
+    private fun drawKeyboard(c: Canvas) {
         val fullW = width.toFloat()
         theme.fonts = fontSet
         if (reading.isNotEmpty()) { c.save(); c.translate(sidePad, 0f); drawReadingBox(c); c.restore() }
@@ -1168,6 +1176,9 @@ class CatKeyboardView(
 
     /** 放大畫面用：現在還有動畫在跑嗎 */
     fun effectsActive(): Boolean = effects.active(android.os.SystemClock.uptimeMillis())
+
+    /** 全部按鍵共用的按鍵動畫是哪一種（卡頓紀錄用） */
+    fun effectKind(): String = globalEffect.kind
 
     // 主題工作室的放大編輯（KeyZoomView）借這幾個來畫
 
@@ -2117,8 +2128,13 @@ class CatKeyboardView(
             }
     }
 
+    /** 最後一次按下、放開手指的時間（卡頓紀錄從這裡開始算） */
+    var lastTouchTime = 0L
+        private set
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_POINTER_UP || e.actionMasked == MotionEvent.ACTION_DOWN) lastTouchTime = e.eventTime
         // 換成「鍵盤本體」的座標（扣掉上方透明區域；寬螢幕再扣掉左邊空的那塊）
         e.offsetLocation(-sidePad, -floatH)
         try {

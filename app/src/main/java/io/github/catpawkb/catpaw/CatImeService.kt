@@ -79,6 +79,7 @@ class CatImeService : InputMethodService(), CatKeyboardView.Listener,
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
+        LagLog.load(this)
         prefs.migrate()
         haptics = Haptics(this)
         chinese = prefs.chinese
@@ -241,8 +242,32 @@ class CatImeService : InputMethodService(), CatKeyboardView.Listener,
         return if (ok) fromTheme else if (night) NAV_DARK else NAV_LIGHT
     }
 
+    /** 卡頓紀錄開著的時候：送字的通道包一層，量跟對方 App 溝通花多久 */
+    override fun getCurrentInputConnection(): android.view.inputmethod.InputConnection? {
+        val ic = super.getCurrentInputConnection() ?: return null
+        return if (LagLog.enabled) LagLog.TimedConnection(ic) else ic
+    }
+
+    /** 卡頓紀錄：當時的情況（不記打的字） */
+    private fun lagContext(): String {
+        val pageName = when (page) {
+            Page.MAIN -> if (chinese) "注音" else "英文"
+            Page.SYMBOL -> "符號"; Page.EMOJI -> "表情"; Page.CLIP -> "剪貼簿"; Page.NUMPAD -> "數字"
+        }
+        val anim = kv?.let { v -> v.effectKind() + if (v.effectsActive()) "（還在跑）" else "" } ?: "?"
+        val theme = ThemeStore.nameOf(this, ThemeStore.activeId(prefs))
+        return "頁：$pageName｜組字：${engine?.syllableCount ?: 0} 個音｜選字：${candidates.size} 個｜動畫：$anim｜主題：$theme｜App：$lagApp"
+    }
+
+    /** 現在在哪個 App 打字（卡頓紀錄用） */
+    private var lagApp = "?"
+
+    private fun lagEventTime() = kv?.lastTouchTime ?: SystemClock.uptimeMillis()
+
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        LagLog.load(this)
+        lagApp = info.packageName ?: "?"
         kv?.requestApplyInsets() // 換 App 時重新問一次導覽列高度
         resetComposing()
         shift = 0
@@ -625,7 +650,9 @@ class CatImeService : InputMethodService(), CatKeyboardView.Listener,
         }
     }
 
-    override fun onCandidate(index: Int) {
+    override fun onCandidate(index: Int) = LagLog.track(this, "選字", lagEventTime(), ::lagContext) { pickCandidate(index) }
+
+    private fun pickCandidate(index: Int) {
         val ic = currentInputConnection ?: return
         val picked = shownIndex.getOrNull(index) ?: index
         if (!chinese && candidates.isEmpty() && enSuggest.isNotEmpty()) {
@@ -657,6 +684,16 @@ class CatImeService : InputMethodService(), CatKeyboardView.Listener,
     // ---------- 按鍵處理 ----------
 
     override fun onKey(key: Key, longPress: Boolean) {
+        if (!LagLog.enabled) return handleKey(key, longPress)
+        // 卡頓紀錄只記按鍵的種類，不記按了哪個字
+        val what = when (key.act) {
+            Act.ZHUYIN -> "注音鍵"; Act.SPACE -> "空白鍵"; Act.ENTER -> "Enter"; Act.BACKSPACE -> "刪除鍵"
+            Act.TEXT -> "字鍵"; else -> "功能鍵"
+        } + if (longPress) "（長按）" else ""
+        LagLog.track(this, what, lagEventTime(), ::lagContext) { handleKey(key, longPress) }
+    }
+
+    private fun handleKey(key: Key, longPress: Boolean) {
         val ic = currentInputConnection ?: return
         val afterPick = justPicked
         justPicked = false
@@ -943,7 +980,9 @@ class CatImeService : InputMethodService(), CatKeyboardView.Listener,
 
     // ---------- 快捷符號列 ----------
 
-    override fun onQuick(item: String) {
+    override fun onQuick(item: String) = LagLog.track(this, "快捷列", lagEventTime(), ::lagContext) { quickItem(item) }
+
+    private fun quickItem(item: String) {
         val ic = currentInputConnection ?: return
         justPicked = false
         if (isComposing) commitComposingAll()

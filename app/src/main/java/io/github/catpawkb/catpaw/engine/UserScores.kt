@@ -113,7 +113,7 @@ class UserScores(private val file: File?) {
             val sb = StringBuilder()
             for ((k, v) in bonus) sb.append("B\t").append(k).append('\t').append(v).append('\n')
             for ((p, r) in phrases.values) sb.append("P\t").append(p).append('\t').append(r).append('\n')
-            f.writeText(sb.toString())
+            io.github.catpawkb.catpaw.LagLog.learn { f.writeText(sb.toString()) }
         } catch (_: Exception) {
         }
     }

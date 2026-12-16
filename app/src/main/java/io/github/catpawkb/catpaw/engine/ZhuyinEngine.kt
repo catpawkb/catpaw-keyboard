@@ -50,6 +50,9 @@ class ZhuyinEngine(private val dict: ZhuyinDict, private val user: UserScores) {
 
     val isEmpty: Boolean get() = done.isEmpty() && current.isEmpty() && locked.isEmpty()
 
+    /** 正在組的字有幾個音節（卡頓紀錄用：組越長，整句轉換越花時間） */
+    val syllableCount: Int get() = locked.sumOf { it.patterns.size } + done.size + (if (current.isEmpty()) 0 else 1)
+
     private val lockedText: String get() = locked.joinToString("") { it.text }
 
     /** 放棄目前組的字（不學習） */
