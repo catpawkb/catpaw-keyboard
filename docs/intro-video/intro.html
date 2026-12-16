@@ -23,7 +23,6 @@ body{font-family:H,sans-serif;background:#FEC4CC;position:relative}
 .caret{display:inline-block;width:5px;height:66px;background:#E87C99;vertical-align:-10px;margin-left:2px}
 .kb{position:absolute;left:0;width:912px}
 .kb img{display:block;width:912px}
-.chip{display:inline-block;padding:10px 24px;border-radius:999px;font-size:34px;margin:0 6px;white-space:nowrap}
 </style></head><body>
 <div id="bg" class="abs"><div class="dots" id="dots"></div></div>
 
@@ -64,25 +63,30 @@ body{font-family:H,sans-serif;background:#FEC4CC;position:relative}
     <div style="text-align:left"><div style="font-size:96px;color:#fff;letter-spacing:6px;line-height:1.1;text-shadow:0 5px 0 #E8557A">貓爪鍵盤</div>
       <div style="margin-top:14px"><span class="pill" style="font-size:34px;padding:8px 22px">Android 注音輸入法</span></div></div></div>
   <div id="s7tag" style="margin-top:40px;font-size:64px;color:#FFD3DC;letter-spacing:4px">每一顆鍵，都由你設計</div>
-  <div style="margin-top:46px;font-size:52px;color:#F7C6D3">這是我自己做的注音鍵盤 ✨</div>
+  <div id="s7me" style="margin-top:46px;font-size:52px;color:#F7C6D3">這是我自己做的注音鍵盤 ✨</div>
   <div id="s7big" style="margin-top:30px;font-size:100px;color:#fff;text-shadow:0 5px 0 #E8557A,0 0 22px #E8557A88">需要你幫忙測試！</div>
   <div id="s7list" style="margin:50px auto 0;width:900px;background:#fff;border-radius:48px;padding:40px 56px;text-align:left;font-size:50px;line-height:1.75;color:#7a4a58;box-shadow:0 8px 0 #F29BB2">
     📱 Android 手機就可以<br>⌨️ 裝起來，平常打字用 14 天<br>💬 不用每天回報，有問題再跟我說<br>🔒 免費・不連網・沒廣告
   </div>
-  <div id="s7end" style="margin-top:46px;font-size:54px;color:#FFD3DC">幫我把貓爪鍵盤送上 Google Play 🙏</div>
-  <div id="s7ask" style="margin-top:40px"><span class="pill" style="font-size:52px;padding:20px 44px;background:#E8557A;color:#fff;box-shadow:0 6px 0 #A9566D">願意的話，私訊我你 Play 商店的 Gmail</span></div>
+  <div id="s7ask" style="margin-top:56px"><span class="pill" style="font-size:52px;padding:20px 44px;background:#E8557A;color:#fff;box-shadow:0 6px 0 #A9566D">願意的話，私訊我你 Play 商店的 Gmail</span></div>
 </div>
 
 <div id="trans" class="abs" style="left:0;top:0;width:1080px;height:1920px"></div>
 
 <script>
-// ---------------- 時間表（秒；影片用 1.15 倍速播放） ----------------
+// ---------------- 時間表（秒；一般速度播放） ----------------
+// 原則：看得懂比快重要。一次只講一件事，標題先單獨出現讓人看完，再開始示範。
 const SCN=["s0","s4","s2","s5","s8","s7"];  // 開頭 → 主題工作室 → 按鍵動畫 → 前後對照 → 不連網 → 結尾
-const B=[0,3.9,20.9,29.1,35.1,39.1];
-const DUR=46.3;
+const INTRO={s4:2.5,s2:1.6,s5:1.0};          // 每段標題先單獨停多久，才開始示範
+const BEAT=4.2, NSTEP=5;                       // 主題工作室：每一步幾秒、幾步
+const TY_GAP=0.78, TY_CAND=0.9, TY_HOLD=2.6;   // 按鍵動畫：每按一下隔多久、選字列停多久、打好後停多久
+const LEN={s0:3.9, s4:INTRO.s4+BEAT*NSTEP+0.3,
+  s2:INTRO.s2+0.35+3*TY_GAP+0.46+TY_CAND+0.3+TY_HOLD, s5:INTRO.s5+5.1, s8:4.0, s7:9.2};
+const B=[]; { let a=0; for(const n of SCN){ B.push(a); a+=LEN[n]; } }
+const DUR=B[B.length-1]+LEN.s7;
 const sceneAt=t=>{let k=0;for(let i=0;i<B.length;i++) if(t>=B[i]) k=i; return SCN[k]};
 const st=n=>B[SCN.indexOf(n)];
-const INTRO=0.9, demo=n=>st(n)+INTRO;
+const demo=n=>st(n)+INTRO[n];
 window.PRELOAD=["assets/kb/stage0.webp","assets/kb/stage1.webp","assets/kb/stage2.webp","assets/kb/stage3.webp","assets/kb/stage4.webp","assets/kb/stage5.webp","assets/kb/pink-zhuyin.webp","assets/kb/pink-cand.webp","assets/particle-paw.webp","assets/paw-transition.webp","../store-assets/icon-512.png"]
   .concat(["to_emoji","zy_ㄅ","zy_ㄆ","space"].flatMap(k=>[0,1,2,3,4,5].map(s=>`assets/keys/key-${k}-stage${s}.webp`)));
 
@@ -145,46 +149,50 @@ function hookScene(t){
 }
 
 // ---------------- 主題工作室：一層一層改造（深莓紫） ----------------
-const BEAT=3.1;
+// 每一步照順序來：先說這一步要改什麼 → 單顆按鍵變身 → 鍵盤跟著變 → 框出改的是哪顆 → 停一下讓人看清楚
+// hl：改的按鍵在鍵盤圖（1080 寬）上的位置 [x, y, 寬, 高]
 const STEPS=[
-  {chip:"所有注音鍵",key:"zy_ㄅ",text:"所有注音鍵一次換好：按鍵圖、字體、顏色"},
-  {chip:"表情鍵",key:"to_emoji",text:"只改一顆也可以：表情鍵換成貓咪"},
-  {chip:"空白鍵",key:"space",text:"空白鍵、刪除鍵，換成自己的圖"},
-  {chip:"小貓爪",key:"zy_ㄆ",text:"貼上小貓爪：大小、角度都能調"},
-  {chip:"背景",key:"zy_ㄅ",text:"最後換上紙紋背景和蕾絲邊"}];
+  {key:"zy_ㄅ",text:"① 所有注音鍵，一次換好"},
+  {key:"to_emoji",text:"② 只改一顆也行：表情鍵換成貓咪",hl:[[272,704,100,102]]},
+  {key:"space",text:"③ 空白鍵、刪除鍵，換成自己的圖",hl:[[382,704,258,102],[760,704,150,102]]},
+  {key:"zy_ㄆ",text:"④ 貼上小貓爪，大小、角度都能調"},
+  {key:"zy_ㄅ",text:"⑤ 最後換上紙紋背景和蕾絲邊"}];
+const ST_KEY=1.2, ST_SWEEP=1.9, ST_SWEEP_LEN=0.8;   // 這一步開始後幾秒：按鍵變身、鍵盤開始變
 function studioScene(t){
   const s=demo("s4"), K=992/1080, KT=930; let h="";
-  const i=clamp(Math.floor((t-s)/BEAT),0,STEPS.length-1), tb=s+i*BEAT, M=tb+0.9;
-  const cin=clamp((t-(st("s4")+0.3))/0.4);
-  // 步驟標籤
-  h+=`<div class="abs big" style="top:310px;opacity:${cin}">${STEPS.map((x,j)=>`<span class="chip" style="background:${j===i&&t>=s?'#FF8FA9':'#ffffff22'};color:${j===i&&t>=s?'#fff':'#F7C6D3'};${j===i&&t>=s?'box-shadow:0 4px 0 #c0506e':''}">${j+1} ${x.chip}</span>`).join("")}</div>`;
+  const i=clamp(Math.floor((t-s)/BEAT),0,STEPS.length-1), tb=s+i*BEAT, M=tb+ST_KEY;
+  const last=i===STEPS.length-1, out=last?1:1-clamp((t-(tb+BEAT-0.3))/0.3);   // 最後一步留到轉場蓋過來
   // 鍵盤：這一步之前 → 之後（光掃過去）
-  const q=clamp((t-M)/0.6), from=t<s?0:i, to=from+1;
+  const q=clamp((t-(tb+ST_SWEEP))/ST_SWEEP_LEN), from=t<s?0:i, to=from+1;
   const rise=(1-easeOut((t-(st("s4")+0.35))/0.5))*1000;
   h+=`<div class="kbcard" style="top:${KT+rise}px;box-shadow:0 20px 50px #0007,0 0 0 3px #ffffff33"><img src="assets/kb/stage${from}.webp">
     ${t>=s?`<img src="assets/kb/stage${to}.webp" style="position:absolute;left:14px;top:14px;width:992px;border-radius:30px;clip-path:inset(0 ${(1-ease(q))*100}% 0 0)">`:""}</div>`;
   if(t>=s&&q>0&&q<1){ const x=44+992*ease(q); h+=`<div class="abs" style="left:${x-14}px;top:${KT-20}px;width:28px;height:${842*K+60}px;border-radius:14px;background:linear-gradient(180deg,#fff0,#fff 20%,#FFE38A 50%,#fff 80%,#fff0);box-shadow:0 0 30px 12px #fff9"></div>`; }
+  if(t<s){ $("stage").innerHTML=h; return; }
+  // 鍵盤變好之後：框出改的是哪幾顆
+  const st_=STEPS[i];
+  if(st_.hl){ const a=t-(tb+ST_SWEEP+ST_SWEEP_LEN); if(a>0){ const op=clamp(a/0.25)*out, pulse=1+0.06*Math.sin(a*7);
+    for(const [x,y,w,hh] of st_.hl){ const X=44+x*K, Y=KT+14+y*K, W=w*K, H=hh*K;
+      h+=`<div class="abs" style="left:${X-10}px;top:${Y-10}px;width:${W+20}px;height:${H+20}px;border-radius:26px;border:7px solid #FF8FA9;box-shadow:0 0 22px 6px #FF8FA9aa;opacity:${op};transform:scale(${pulse})"></div>`; } } }
   // 超大單顆按鍵：之前 → 之後
-  if(t>=s){ const st_=STEPS[i]; const wide=st_.key==="space"; const sc=wide?0.62:0.72;
-    const kw=(wide?1135:(st_.key==="to_emoji"?488:459))*sc, kh=529*sc;
-    const pin=back((t-tb)/0.45), km=clamp((t-M)/0.35), pop=1+0.12*Math.sin(Math.PI*km);
-    const out=i===STEPS.length-1?1:1-clamp((t-(tb+BEAT-0.25))/0.25);   // 最後一步留到轉場蓋過來
-    h+=`<div class="abs" style="left:${(1080-kw)/2}px;top:${410+(470-kh)/2}px;width:${kw}px;height:${kh}px;transform:scale(${pin*pop});opacity:${out}">
-      <img src="assets/keys/key-${st_.key}-stage${i}.webp" style="position:absolute;inset:0;width:100%;height:100%;border-radius:36px;opacity:${1-km};box-shadow:0 14px 34px #0008">
-      <img src="assets/keys/key-${st_.key}-stage${i+1}.webp" style="position:absolute;inset:0;width:100%;height:100%;border-radius:36px;opacity:${km};box-shadow:0 14px 34px #0008"></div>`;
-    if(t>=M){ const a=clamp((t-M)/0.7); for(let j=0;j<7;j++){ const ang=j/7*Math.PI*2+0.3; const r=kh*0.55+160*easeOut(a);
-      h+=`<div class="particle" style="left:${540+Math.cos(ang)*r*1.2}px;top:${645+Math.sin(ang)*r}px;opacity:${1-a};transform:scale(${1.2-0.5*a}) rotate(${a*160}deg)">${STAR}</div>`; } }
-    // 這一步在做什麼
-    const op=clamp((t-tb-0.15)/0.3)*out;
-    h+=`<div class="abs big" style="top:${KT+842*K+60}px;opacity:${op}"><span class="pill" style="font-size:42px">${st_.text}</span></div>`;
-  }
+  const wide=st_.key==="space"; const sc=wide?0.62:0.72;
+  const kw=(wide?1135:(st_.key==="to_emoji"?488:459))*sc, kh=529*sc;
+  const pin=back((t-tb)/0.45), km=clamp((t-M)/0.4), pop=1+0.12*Math.sin(Math.PI*km);
+  h+=`<div class="abs" style="left:${(1080-kw)/2}px;top:${400+(470-kh)/2}px;width:${kw}px;height:${kh}px;transform:scale(${pin*pop});opacity:${out}">
+    <img src="assets/keys/key-${st_.key}-stage${i}.webp" style="position:absolute;inset:0;width:100%;height:100%;border-radius:36px;opacity:${1-km};box-shadow:0 14px 34px #0008">
+    <img src="assets/keys/key-${st_.key}-stage${i+1}.webp" style="position:absolute;inset:0;width:100%;height:100%;border-radius:36px;opacity:${km};box-shadow:0 14px 34px #0008"></div>`;
+  if(t>=M){ const a=clamp((t-M)/0.7); for(let j=0;j<7;j++){ const ang=j/7*Math.PI*2+0.3; const r=kh*0.55+160*easeOut(a);
+    h+=`<div class="particle" style="left:${540+Math.cos(ang)*r*1.2}px;top:${635+Math.sin(ang)*r}px;opacity:${1-a};transform:scale(${1.2-0.5*a}) rotate(${a*160}deg)">${STAR}</div>`; } }
+  // 這一步在做什麼（整頁唯一的說明）
+  const op=clamp((t-tb-0.1)/0.3)*out;
+  h+=`<div class="abs big" style="top:${KT+842*K+60}px;opacity:${op}"><span class="pill" style="font-size:44px">${st_.text}</span></div>`;
   $("stage").innerHTML=h;
 }
 
 // ---------------- 按鍵動畫（手機，粉色貓爪） ----------------
 const TAPS=["ㄋ","ㄧ","ㄏ","ㄠ"];
-const GAP=0.78, T0=demo("s2")+0.35, TAPT=TAPS.map((_,i)=>T0+i*GAP), DOWN=0.16, UP=0.30;
-const T_CAND=TAPT[3]+DOWN+UP, T_PICK=T_CAND+0.7;
+const GAP=TY_GAP, T0=demo("s2")+0.35, TAPT=TAPS.map((_,i)=>T0+i*GAP), DOWN=0.16, UP=0.30;
+const T_CAND=TAPT[3]+DOWN+UP, T_PICK=T_CAND+TY_CAND;
 const BURST=TAPS.flatMap((ch,i)=>{ const [x,y]=keyXY(ch); const t=TAPT[i]+DOWN+UP;
   return [0,1,2,3,4].map(j=>({t:t+j*0.025,x,y:y-30,dx:(j-2)*70+(rnd()-.5)*30,rise:210+rnd()*170,kind:"wpaw",rot:(rnd()-.5)*50,size:0.95+rnd()*0.3,life:1.15,bounce:true})); });
 let S=912/1080, SCREEN_H=1242;
@@ -209,7 +217,6 @@ function typingScene(t){
   if(a>-0.3&&a<0.55){ const down=a<0?easeOut((a+0.3)/0.3):1, lift=a>0.25?clamp((a-0.25)/0.3):0, r=70-16*down+18*lift, op=(a<-0.1?clamp((a+0.3)/0.2):1)*(1-lift);
     fx+=`<div class="abs" style="left:${CX-r}px;top:${CY-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;background:#ffffff55;border:5px solid #E87C99;opacity:${op}"></div>`; }
   if(t>=T_PICK+0.3) fx+=`<div class="abs" style="left:0;width:912px;top:330px;text-align:center;transform:scale(${back((t-T_PICK-0.3)/0.4)})"><span class="pill" style="font-size:44px;background:#E8557A;color:#fff;box-shadow:0 5px 0 #A9566D">✓ 不打聲調也能打：ㄋㄧㄏㄠ → 你好</span></div>`;
-  else if(t>=T0-0.2) fx+=`<div class="abs" style="left:0;width:912px;top:${top-110}px;text-align:center"><span class="pill">🐾 自訂動畫：冒出自己畫的貓掌</span></div>`;
   const cand=t>=T_CAND&&t<T_PICK+0.12;
   $("field").innerHTML=field; $("fx").innerHTML=fx;
   $("kbwrap").innerHTML=`<div class="kb" style="top:${top}px"><img src="assets/kb/${cand?'pink-cand':'pink-zhuyin'}.webp"></div>`;
@@ -275,17 +282,20 @@ function render(t){
     $("cap").textContent=c[0]; $("capsub").textContent=c[1];
     $("cap").style.color=d?"#FFE3EA":"#A43A5E"; $("cap").style.textShadow=d?"0 4px 0 #8a3b5f":"0 4px 0 #fff,0 0 18px #fff";
     $("capsub").style.color=d?"#F7C6D3":"#B4466A";
-    $("cap").style.opacity=fin; $("capsub").style.opacity=easeOut((local-0.4)/0.4);
+    $("cap").style.opacity=fin; $("capsub").style.opacity=easeOut((local-0.4)/0.4)*(sc==="s4"?1-clamp((t-demo("s4"))/0.3):1);
     $("cap").style.transform=`translateY(${(1-fin)*-30}px)`;
   } else { $("cap").style.opacity=0; $("capsub").style.opacity=0; }
   $("s8").style.display=sc==="s8"?"block":"none";
   if(sc==="s8"){ $("s8lock").style.transform=`scale(${back((local-0.45)/0.45)})`; $("s8t").style.opacity=clamp((local-0.6)/0.3);
     $("s8list").style.opacity=clamp((local-0.85)/0.3); $("s8list").style.transform=`translateY(${30*(1-ease((local-0.85)/0.4))}px)`; }
   $("s7").style.display=sc==="s7"?"block":"none";
-  if(sc==="s7"){ const l=local-0.3; $("s7logo").style.transform=`scale(${back(l/0.45)})`; $("s7tag").style.opacity=clamp((l-0.2)/0.3);
-    $("s7big").style.transform=`scale(${back((l-0.4)/0.5)})`;
-    $("s7list").style.opacity=clamp((l-0.8)/0.3); $("s7list").style.transform=`translateY(${40*(1-ease((l-0.8)/0.5))}px)`;
-    $("s7end").style.opacity=clamp((l-1.4)/0.3); $("s7ask").style.opacity=clamp((l-2.0)/0.3); $("s7ask").style.transform=`scale(${back((l-2.0)/0.45)})`; }
+  if(sc==="s7"){ const l=local-0.3, U=2.4;
+    $("s7").style.transform=`translateY(${560*(1-ease((l-U)/0.5))}px)`;
+    $("s7logo").style.transform=`scale(${back(l/0.45)})`; $("s7tag").style.opacity=clamp((l-0.3)/0.3);
+    $("s7me").style.opacity=clamp((l-U-0.5)/0.3);
+    $("s7big").style.transform=`scale(${back((l-U-0.7)/0.5)})`;
+    $("s7list").style.opacity=clamp((l-U-1.3)/0.3); $("s7list").style.transform=`translateY(${40*(1-ease((l-U-1.3)/0.5))}px)`;
+    $("s7ask").style.opacity=clamp((l-U-2.1)/0.3); $("s7ask").style.transform=`scale(${back((l-U-2.1)/0.45)})`; }
   drawTrans(t);
 }
 window.DUR=DUR; render(0);
