@@ -265,6 +265,7 @@ class SettingsActivity : Activity() {
         PageInfo("tips", "💡 小提示", "打字的小技巧、桌面小工具", false, group = "其他"),
         PageInfo("privacy", "🔒 隱私權", "打的字只留在手機裡：存了什麼、怎麼刪", false, group = "其他"),
         PageInfo("licenses", "📜 開放原始碼授權", "注音詞庫、繁簡對照表、表情符號、字體的授權", false, group = "其他"),
+        PageInfo("crash", "🐞 閃退紀錄", "App 閃退時的錯誤訊息：只存在手機裡，可以複製給開發者", false, group = "其他"),
         // 從「主題」頁跳進來，不列在首頁
         PageInfo("color", "🖌 自訂配色", "自己調鍵盤的 5 個顏色", true, parent = "look", listed = false),
         PageInfo("stickers", "🖼️ 功能鍵貼圖", "Enter、刪除、空白、?123、表情 換成圖片", true, parent = "look", listed = false),
@@ -417,6 +418,7 @@ class SettingsActivity : Activity() {
             "tips" -> pageTips()
             "licenses" -> pageLicenses()
             "privacy" -> pagePrivacy()
+            "crash" -> pageCrash()
             "layout" -> pageLayout()
             "stickers" -> pageStickers()
             else -> pageHome()
@@ -427,6 +429,12 @@ class SettingsActivity : Activity() {
 
     private fun pageHome() {
         title("🐾 貓爪鍵盤")
+
+        // 上次閃退了：提醒一下（看過紀錄就不再顯示）
+        if (CrashLog.hasUnseen(this)) {
+            note("⚠️ 貓爪鍵盤上次閃退了，抱歉！如果你在幫忙測試，可以把閃退紀錄複製給開發者，幫忙找出問題。")
+            button("🐞 看閃退紀錄") { showPage("crash") }
+        }
 
         // 開始使用：已經在用就只留一行；還沒啟用、還沒切換過去才顯示 ① ②
         section("開始使用")
@@ -1473,9 +1481,9 @@ class SettingsActivity : Activity() {
     /** 隱私權：App 裡的簡短版，完整版在 docs/privacy-policy.md（商店頁填的也是那個網址） */
     private fun pagePrivacy() {
         note("🐾 貓爪鍵盤沒有網路權限，不能連上網路，所以你打的字、設定和圖片都只留在這支手機裡，不會傳給任何人（包括我們）。沒有廣告、沒有追蹤、不用註冊。")
-        note("手機裡會存的東西：\n・選字記憶（你挑過的字、英文常打的字）\n・剪貼簿紀錄（最多 20 筆，沒釘選的預設 1 小時後自動刪掉，可以在剪貼簿頁改）\n・最近用過的符號、表情\n・設定、主題，還有你自己選的圖片和字體")
+        note("手機裡會存的東西：\n・選字記憶（你挑過的字、英文常打的字）\n・剪貼簿紀錄（最多 20 筆，沒釘選的預設 1 小時後自動刪掉，可以在剪貼簿頁改）\n・最近用過的符號、表情\n・設定、主題，還有你自己選的圖片和字體\n・閃退紀錄（App 閃退時的錯誤訊息，最多 5 筆，不會有你打的字）")
         note("特別不記的：\n・密碼欄位\n・無痕模式（例如瀏覽器的無痕分頁）\n・標成機密的剪貼簿內容（例如密碼管理 App 複製的）")
-        note("Android 的系統備份可能會把設定、主題和選字記憶備份到你自己的 Google 帳號（我們看不到），剪貼簿紀錄不會備份。解除安裝貓爪鍵盤，所有資料都會一起刪掉。")
+        note("Android 的系統備份可能會把設定、主題和選字記憶備份到你自己的 Google 帳號（我們看不到），剪貼簿紀錄和閃退紀錄不會備份。解除安裝貓爪鍵盤，所有資料都會一起刪掉。")
         button("清除學習紀錄…") { showPage("candidate") }
         button("剪貼簿紀錄開關、清除…") { showPage("clip") }
         button("看完整的隱私權政策（開啟網頁）") {
@@ -1484,6 +1492,68 @@ class SettingsActivity : Activity() {
             } catch (_: Exception) {
                 android.widget.Toast.makeText(this, PRIVACY_URL, android.widget.Toast.LENGTH_LONG).show()
             }
+        }
+    }
+
+    /** 閃退紀錄：看、複製、清除（紀錄只存在手機裡，要自己複製才會給別人） */
+    private fun pageCrash() {
+        CrashLog.markSeen(this)
+        note("App 閃退時，會把錯誤訊息存在這支手機裡（最多 5 筆）。貓爪鍵盤沒有網路權限，紀錄不會自動傳給任何人。")
+        note("如果你在幫忙測試，可以按「複製」，再貼給開發者。紀錄裡有：時間、App 和 Android 的版本、手機型號、當時在哪個畫面，還有程式的錯誤訊息；不會有你打的字。傳出去之前也可以先看一下內容。")
+        val logs = CrashLog.list(this)
+        if (logs.isEmpty()) {
+            section("目前沒有閃退紀錄 🎉")
+            return
+        }
+        for (f in logs) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                val p = (14 * dp).toInt()
+                setPadding(p, (12 * dp).toInt(), p, (12 * dp).toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 14 * dp
+                    setColor(0x0F888888)
+                    setStroke((1 * dp).toInt(), 0x22888888)
+                }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = (10 * dp).toInt() }
+            }
+            card.addView(TextView(this).apply { text = CrashLog.timeText(CrashLog.timeOf(f)); textSize = 16f; setTypeface(typeface, Typeface.BOLD) })
+            card.addView(TextView(this).apply { text = CrashLog.summary(f); textSize = 13f; alpha = 0.75f })
+            val full = TextView(this).apply {
+                textSize = 11f
+                typeface = Typeface.MONOSPACE
+                setTextIsSelectable(true)
+                visibility = View.GONE
+                setPadding(0, (8 * dp).toInt(), 0, 0)
+            }
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(Button(this).apply {
+                text = "📋 複製"
+                isAllCaps = false
+                setOnClickListener {
+                    val cm = getSystemService(android.content.ClipboardManager::class.java)
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("貓爪鍵盤閃退紀錄", f.readText()))
+                    android.widget.Toast.makeText(this@SettingsActivity, "已複製，貼給開發者就可以了", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(Button(this).apply {
+                text = "看內容"
+                isAllCaps = false
+                setOnClickListener {
+                    if (full.visibility == View.GONE) { full.text = f.readText(); full.visibility = View.VISIBLE; text = "收起來" }
+                    else { full.visibility = View.GONE; text = "看內容" }
+                }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            card.addView(row)
+            card.addView(full)
+            root.addView(card)
+        }
+        section("清除")
+        button("🗑 刪除全部閃退紀錄") {
+            CrashLog.clear(this)
+            android.widget.Toast.makeText(this, "閃退紀錄都刪掉了", android.widget.Toast.LENGTH_SHORT).show()
+            showPage("crash")
         }
     }
 

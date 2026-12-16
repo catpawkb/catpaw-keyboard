@@ -2,13 +2,16 @@
 <!--
   Android 系統備份（備份到使用者自己的 Google 帳號、或換手機時搬資料）要帶走哪些東西。
   設定、主題、貼圖、學習過的字照常備份；剪貼簿紀錄可能有私人內容，不備份也不搬。
+  閃退紀錄（crash/）只給這支手機用，也不備份、不搬。
   （隱私權政策 docs/privacy-policy.md 有寫到這件事，改這裡要一起改）
 -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="clips.json" />
+        <exclude domain="file" path="crash/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="clips.json" />
+        <exclude domain="file" path="crash/" />
     </device-transfer>
 </data-extraction-rules>
