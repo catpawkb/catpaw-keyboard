@@ -660,7 +660,16 @@ class StudioActivity : Activity() {
 
     // ---------- 下面的編輯面板 ----------
 
+    /** 正在重建面板（重建途中又被叫：排到下一輪，不要疊在一起） */
+    private var refreshing = false
+
     private fun refresh() {
+        if (refreshing) { panel.post { refresh() }; return }
+        refreshing = true
+        try { refreshNow() } finally { refreshing = false }
+    }
+
+    private fun refreshNow() {
         // 背景圖案照分區放到現在的鍵盤上（存檔的數字可能是別的鍵盤高度時算的）；
         // 這不是使用者的修改，不要變成一步「上一步」
         val placed = decals.map { if (it.band != 0 || it.hx != 0) kv.placeDecal(it) else it }
@@ -1606,8 +1615,13 @@ class StudioActivity : Activity() {
                     android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                         v.isPressed = false
                         handler.removeCallbacks(repeat)
-                        // 放開：存檔（移動量 0，只是告訴它「好了」）
-                        if (moved) { move(0f, 0f, true); commitHistory() } // 放開＝上一步可以退回的一步
+                        // 放開：存檔（移動量 0，只是告訴它「好了」），放開＝上一步可以退回的一步。
+                        // 先清掉 moved、等這次觸控處理完才存檔重建面板：在處理觸控的途中重建面板，
+                        // 外層會送「取消」給還按著的這顆鍵，以前它會再重建一次，兩次疊在一起把面板弄壞（Android 17 閃退）
+                        if (moved) {
+                            moved = false
+                            handler.post { move(0f, 0f, true); commitHistory() }
+                        }
                     }
                 }
                 true
