@@ -36,6 +36,21 @@ class ZhuyinEngine(private val dict: ZhuyinDict, private val user: UserScores) {
     private val session = ArrayList<Entry?>()
     private var sessionPicked = false
 
+    /**
+     * 分段選字開始前，整段讀音的第一名（讀音, 字）。
+     * 分段選完的結果跟它不一樣，就算是自己挑的，要記住：
+     * 例如第一名是「塞淂」，先選「塞」再選「的」，兩段剛好都是各自的第一名，但整段是自己挑的「塞的」。
+     */
+    private var sessionFirst: Pair<String, String>? = null
+
+    private fun readingKey(p: List<Pattern>) = p.joinToString("|") { it.body + "/" + (it.tone ?: "*") }
+
+    /** 分段選完（或選了一段後直接送出）：整段跟一開始的第一名不一樣，就要學 */
+    private fun learnIfChangedFromFirst(finalText: String, allPatterns: List<Pattern>) {
+        val f = sessionFirst ?: return
+        if (locked.isNotEmpty() && f.first == readingKey(allPatterns) && f.second != finalText) sessionPicked = true
+    }
+
     init {
         dict.setUserPhrases(user.userPhrases())
     }
@@ -59,6 +74,7 @@ class ZhuyinEngine(private val dict: ZhuyinDict, private val user: UserScores) {
     fun clear() {
         session.clear()
         sessionPicked = false
+        sessionFirst = null
         locked.clear()
         clearInput()
     }
@@ -213,25 +229,28 @@ class ZhuyinEngine(private val dict: ZhuyinDict, private val user: UserScores) {
         // 直接接受預設的轉換不算「學習」，只拿來組合分段選的詞
         session.addAll(segs.map { it.entry })
         val text = lockedText + segs.joinToString("") { it.text }
+        val typed = locked.flatMap { it.patterns } + allPatterns()
+        learnIfChangedFromFirst(text, typed)
         locked.clear()
         clearInput()
-        finishSession()
+        finishSession(typed)
         return text
     }
 
     /** 一次打字結束：如果中間有自己挑過字，就把整段記成一個自訂詞 */
-    private fun finishSession() {
+    private fun finishSession(typed: List<Pattern>) {
         if (sessionPicked && session.size >= 2 && session.none { it == null }) {
             val phrase = session.joinToString("") { it!!.phrase }
             val reading = session.joinToString(" ") { it!!.reading }
             val n = reading.count { it == ' ' } + 1
             if (n in 2..MAX_LEARN_LEN) {
                 if (user.addPhrase(phrase, reading)) dict.addUserPhrase(phrase, reading)
-                promoteLearned(phrase, reading)
+                promoteLearned(phrase, reading, typed)
             }
         }
         session.clear()
         sessionPicked = false
+        sessionFirst = null
         cache.clear()
     }
 
@@ -239,12 +258,14 @@ class ZhuyinEngine(private val dict: ZhuyinDict, private val user: UserScores) {
      * 剛學會的詞排到同一串注音（不管聲調，因為打字常常不打聲調）裡其他學過的詞前面，
      * 下次打一樣的注音，第一個就是它；刪掉它的記憶，前一個學的就補上來。
      */
-    private fun promoteLearned(phrase: String, reading: String) {
+    private fun promoteLearned(phrase: String, reading: String, typed: List<Pattern>) {
         cache.clear()
         val loose = reading.split(' ').map { Pattern(Bpmf.split(it).first, null) }
         val all = dict.lookup(loose)
         val me = all.firstOrNull { it.user && it.phrase == phrase && it.reading == reading } ?: return
-        val top = all.filter { it !== me && (it.user || user.bonus(it) > 0f) }.maxOfOrNull { scoreOf(it) } ?: return
+        // 也要跟「實際打的注音」比：只打聲母（ㄕ ㄐㄧㄝ）時，世界、生解這些也都在同一串選字裡
+        val rivals = if (typed.size == loose.size) all + dict.lookup(typed) else all
+        val top = rivals.filter { it !== me && (it.user || user.bonus(it) > 0f) }.maxOfOrNull { scoreOf(it) } ?: return
         if (scoreOf(me) <= top) user.pick(me, top)
     }
 
@@ -295,6 +316,7 @@ class ZhuyinEngine(private val dict: ZhuyinDict, private val user: UserScores) {
      */
     fun select(c: Candidate): String {
         val p = allPatterns()
+        if (locked.isEmpty()) sessionFirst = readingKey(p) to (candidates().firstOrNull()?.text ?: "")
         // 選的不是畫面上的第一個（例如第一個是用有記憶的單字臨時拼出來的整句）：一樣要記住，下次排第一
         val notFirst = c.length == p.size && candidates().firstOrNull()?.text.let { it != null && it != c.text }
         if (c.entries.size == 1 && c.length <= p.size) {
@@ -314,9 +336,11 @@ class ZhuyinEngine(private val dict: ZhuyinDict, private val user: UserScores) {
         if (c.length >= p.size) {
             // 全部選完：連同前面選好的一起送出
             val text = lockedText + c.text
+            val typed = locked.flatMap { it.patterns } + p
+            learnIfChangedFromFirst(text, typed)
             locked.clear()
             clearInput()
-            finishSession()
+            finishSession(typed)
             return text
         }
         // 只選了前半段：先留著，不送出

@@ -120,4 +120,102 @@ class ForgetMemoryTest {
         e.clear(); e.type("ㄅㄧㄖ"); e.select(e.candidates().first { it.text == "比入" }); e.clear()
         assertEquals("比入", cands().first())
     }
+
+    /**
+     * 使用者回報「刪掉後不會往前遞補」的原因之一：分段選字時，每一段剛好都選到各自的第一個，
+     * 但整段跟原本的第一名不一樣（第一名「世界」，選了「是」再選第二個字的第一個）——這也是自己挑的，要記住。
+     */
+    @Test fun segmentsThatAreEachFirstStillLearn() {
+        val e = ZhuyinEngine(dict, UserScores(null))
+        fun cands(keys: String): List<Candidate> { e.clear(); return e.type(keys).candidates() }
+        val whole = cands("ㄕˋㄐㄧㄝˋ")[0].text
+        val a = e.candidates().first { it.length == 1 }
+        assertEquals("第一段選的是它那段的第一個", a.text, e.candidates().filter { it.length == 1 }[0].text)
+        e.select(a)
+        val b = e.candidates().first { it.length == 1 }
+        val text = a.text + b.text
+        assertNotEquals("整段跟原本的第一名不一樣", whole, text)
+        assertEquals(text, e.select(b))
+        assertEquals("下次打一樣的，第一個就是自己分段選的", text, cands("ㄕˋㄐㄧㄝˋ")[0].text)
+        // 只選一段、剩下的直接送出也一樣
+        e.clear()
+        val e2 = ZhuyinEngine(dict, UserScores(null))
+        e2.type("ㄕˋㄐㄧㄝˋ")
+        e2.select(e2.candidates().first { it.length == 1 })
+        val sent = e2.commitAll()
+        e2.clear()
+        assertEquals(sent, e2.type("ㄕˋㄐㄧㄝˋ").candidates()[0].text)
+    }
+
+    /**
+     * 原因之二：只打聲母（ㄕ ㄐㄧㄝ）時，新學的詞要排到「實際打的注音」裡所有學過的詞前面，
+     * 不能只跟自己完整讀音（ㄕㄤˋ ㄐㄧㄝˋ）的詞比。
+     */
+    @Test fun learnedWordBeatsAllUnderAbbreviatedReading() {
+        val e = ZhuyinEngine(dict, UserScores(null))
+        fun cands(): List<Candidate> { e.clear(); return e.type("ㄕㄐㄧㄝ").candidates() }
+        // 先挑一個排在後面的整詞（例如「商界」），它變第一
+        val pick = cands().filter { it.length == 2 }[3]
+        e.select(pick)
+        assertEquals(pick.text, cands()[0].text)
+        // 再分段挑兩個不是第一的字
+        val a = e.candidates().filter { it.length == 1 }[2]
+        e.select(a)
+        val b = e.candidates().filter { it.length == 1 }[1]
+        e.select(b)
+        assertEquals("最後選的排第一", a.text + b.text, cands()[0].text)
+        // 刪掉它：前一個學的補上
+        assertTrue(e.forget(e.candidates()[0]))
+        assertEquals(pick.text, cands()[0].text)
+    }
+
+    /**
+     * 隨機模擬很多次「整個選、分段選、刪掉第一個、直接送出」，每一步都檢查：
+     * 1. 自己挑的（跟原本第一個不一樣）下次排第一
+     * 2. 刪掉第一個的記憶後，換上一個學的補上來
+     */
+    @Test fun randomPickAndForgetKeepsLastLearnedFirst() {
+        for (r in listOf("ㄙㄞㄉㄜ", "ㄕㄐㄧㄝ", "ㄒㄒ")) for (seed in 0 until 200) {
+            val rnd = java.util.Random(seed.toLong())
+            val e = ZhuyinEngine(dict, UserScores(null))
+            val hist = ArrayList<String>()
+            val log = ArrayList<String>()
+            fun cands(): List<Candidate> { e.clear(); return e.type(r).candidates() }
+            fun chose(t: String, first: String) {
+                if (t == first) return
+                hist.remove(t); hist += t
+                assertEquals("$r seed=$seed：選了 $t 要排第一\n" + log.joinToString("\n"), t, cands()[0].text)
+            }
+            repeat(20) {
+                val cs = cands()
+                val first = cs[0].text
+                when (rnd.nextInt(4)) {
+                    0 -> {
+                        val singles = cs.filter { it.length == 1 }.take(6)
+                        val a = singles[rnd.nextInt(singles.size)]
+                        e.select(a)
+                        val rest = e.candidates().filter { it.length == 1 }.take(6)
+                        val b = rest[rnd.nextInt(rest.size)]
+                        e.select(b)
+                        log += "分段選 ${a.text}${b.text}"
+                        chose(a.text + b.text, first)
+                    }
+                    1 -> {
+                        val full = cs.filter { it.length == 2 }.take(7)
+                        val c = full[rnd.nextInt(full.size)]
+                        e.select(c)
+                        log += "整個選 ${c.text}"
+                        chose(c.text, first)
+                    }
+                    2 -> if (hist.isNotEmpty() && e.hasMemory(cs[0])) {
+                        e.forget(cs[0])
+                        hist.removeAll { it == cs[0].text }
+                        log += "刪掉 ${cs[0].text}"
+                        if (hist.isNotEmpty()) assertEquals("$r seed=$seed：刪掉後要補上前一個\n" + log.joinToString("\n"), hist.last(), cands()[0].text)
+                    }
+                    else -> { e.commitAll(); log += "直接送出 $first" }
+                }
+            }
+        }
+    }
 }
