@@ -18,14 +18,29 @@
 
 ## 社群公開版（`catpaw-social.mp4`）
 
-給不認識的人看（IG Reels、Threads、Shorts 這類），原始檔 `social.html`（從 `intro.html` 改來的）。約 44 秒，跟親友版的差別：
+給不認識的人看（Threads、Shorts 這類），原始檔 `social.html`（從 `intro.html` 改來的）。跟親友版的差別：
 
 - 段落比較少：不連網併進結尾的條列；主題工作室 3 步（①所有注音鍵 ②表情鍵換成貓咪 ③貼上小貓爪、換上紙紋背景）。每一步一樣講清楚，不加速
 - 第一格就看得到標題和鍵盤（開頭跳過淡入），滑動的人才會停下來
 - 前景整個縮到 0.8、往下 200px，避開平台介面會蓋住的上方、下方、右邊；背景和轉場維持滿版
 - 結尾：「徵求測試夥伴！」＋「留言『想試』，我私訊報名方式給你」（公開貼文不要叫人把 Gmail 留在留言區）
 
-重新產生：跟下面一樣，把 `intro.html` 換成 `social.html`、輸出檔名換成 `catpaw-social.mp4`。
+- 長度約 44 秒，**有配樂**（親友版 `catpaw-intro.mp4` 沒有聲音）
+
+### 配樂
+
+- 曲子：「粉彩小屋」（原題パステルハウス），作曲 かずち，OpenTracks（原 DOVA-SYNDROME）的「曲目 1」（循環版，2:40）
+- 授權：OpenTracks 音源使用授權「作為背景音樂使用」，營利、非營利都可以、原則上不用標示作曲者、可以剪輯和淡入淡出。開發者在 2026-12-23 下載
+- **音樂檔（mp3）不放進 repo**：授權禁止散布音源本身（禁止事項第 7 條），repo 是公開的。要重做時請到 OpenTracks 重新下載
+- 配法：音樂從第 0.95 秒開始用（第 4 秒疊上一層的地方剛好接到「主題工作室」開場；每個轉場都落在小節線上，約 120 BPM、一小節 2 秒），開頭淡入 0.15 秒、最後 2.8 秒淡出，音量調到約 -16 LUFS
+
+重新產生：先照下面的方法把 `social.html` 輸出成沒有聲音的 `social-silent.mp4`，再配上音樂：
+
+```bash
+ffmpeg -i social-silent.mp4 -ss 0.95 -t 44.1 -i pastel.mp3 -map 0:v -map 1:a -af "afade=t=in:d=0.15,afade=t=out:st=41.3:d=2.8,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000" -c:v copy -c:a aac -b:a 192k -movflags +faststart -shortest docs/intro-video/catpaw-social.mp4
+```
+
+改了 `social.html` 的時間，記得重新對一次轉場和小節線。
 
 ## 畫面從哪來
 
