@@ -211,6 +211,11 @@ class Prefs(context: Context, val file: String = ThemeStore.LIVE) {
         get() = sp.getBoolean("quick_bar", false)
         set(v) = sp.edit().putBoolean("quick_bar", v).apply()
 
+    /** 快捷符號列放在選字列上面（預設在下面：上方列 → 快捷列 → 按鍵） */
+    var quickOnTop: Boolean
+        get() = sp.getBoolean("quick_on_top", false)
+        set(v) = sp.edit().putBoolean("quick_on_top", v).apply()
+
     var quickItems: String
         get() = sp.getString("quick_items", DEFAULT_QUICK) ?: DEFAULT_QUICK
         set(v) = sp.edit().putString("quick_items", v).apply()

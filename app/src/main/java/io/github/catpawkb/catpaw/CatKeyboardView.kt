@@ -391,6 +391,7 @@ class CatKeyboardView(
     }
 
     fun reloadPrefs() {
+        quickOnTopPref = prefs.quickOnTop
         theme = Themes.byName(prefs.theme, dp, prefs)
         stickers = Stickers.load(context, prefs)
         keyStyles = KeyStyles.load(prefs)
@@ -506,7 +507,7 @@ class CatKeyboardView(
         c.save()
         c.translate(0f, floatH) // 下面全部用「鍵盤本體」的座標畫
         theme.resetPaints() // 上一張畫面留下的透明度、遮罩清掉（不然背景有時候會整片透明）
-        theme.drawBackground(c, w, kbH, topH)
+        drawHeadSwapped(c) { theme.drawBackground(c, w, kbH, topH) }
         if (navInset > 0 && navBarBg) {
             // 導覽列底下：設定要塗鍵盤底色時，背景延伸下去
             c.save()
@@ -519,18 +520,21 @@ class CatKeyboardView(
             navPaint.color = systemNavColor
             c.drawRect(0f, kbH, w, kbH + navInset, navPaint)
         }
-        drawTopBarBg(c, w)
-        keyStyles.keyboardImageFor(pageScope)?.let { ImageFill.draw(c, it, keyboardImageFrame(), null, fillBitmap(it.img), fillAnim(it)) }
+        drawHeadSwapped(c) {
+            drawTopBarBg(c, w)
+            keyStyles.keyboardImageFor(pageScope)?.let { ImageFill.draw(c, it, keyboardImageFrame(), null, fillBitmap(it.img), fillAnim(it)) }
+        }
         // 背景、背景圖鋪滿整個寬；其他（上方列的字、快捷列、按鍵、圖案）畫在中間的按鍵區
         c.save()
         c.translate(sidePad, 0f)
         w = cw
-        drawBgDecals(c, front = false)
+        drawHeadSwapped(c) { drawBgDecals(c, front = false) }
         // 選字列用「選字字體」，「中 / En」和分類列用按鍵字體
-        drawTopBar(c, w)
+        c.save(); c.translate(0f, barTop); drawTopBar(c, w); c.restore()
         if (expanded) {
-            // 展開的選字面板蓋住整個鍵盤，快捷符號列先收起來
+            // 展開的選字面板蓋住整個鍵盤，快捷符號列先收起來（快捷列在最上面時不會被蓋到，照常顯示）
             drawPanel(c, w)
+            if (swapHead) drawQuickBar(c)
         } else {
             drawQuickBar(c)
             val now = android.os.SystemClock.uptimeMillis()
@@ -560,7 +564,7 @@ class CatKeyboardView(
                 if (s != 1f) c.restore()
                 if (inGrid) c.restore()
             }
-            drawBgDecals(c, front = true)
+            drawHeadSwapped(c) { drawBgDecals(c, front = true) }
             drawEditHighlight(c)
             drawDecalSelection(c)
             drawPageIndicator(c, w)
@@ -1331,8 +1335,8 @@ class CatKeyboardView(
     /** 編輯模式：點按鍵／圖案來選；選到的圖案用 Canva 那種方式拖、縮放、旋轉 */
     private fun handleEditTouch(e: MotionEvent, pick: (Key) -> Unit) {
         decalHandles.onEmptyTap = { x, y ->
-            if (y in 0f..topH && onTopBarPicked != null) onTopBarPicked?.invoke()
-            else if (quickH > 0f && y in topH..topH + quickH && onQuickBarPicked != null) onQuickBarPicked?.invoke()
+            if (y >= 0f && zoneOf(y) == 0 && onTopBarPicked != null) onTopBarPicked?.invoke()
+            else if (zoneOf(y) == 1 && onQuickBarPicked != null) onQuickBarPicked?.invoke()
             else keyAt(x, y)?.let { pick(it.key) }
         }
         decalHandles.onPick = { d -> if (d != null) onDecalPicked?.invoke(d) }
@@ -1468,7 +1472,7 @@ class CatKeyboardView(
 
     private fun drawEditHighlight(c: Canvas) {
         if (editTopBar || (editQuickBar && quickH > 0f)) {
-            val r = (if (editTopBar) RectF(0f, 0f, cw, topH) else RectF(0f, topH, cw, topH + quickH)).apply { inset(2f * dp, 2f * dp) }
+            val r = (if (editTopBar) RectF(0f, barTop, cw, barTop + topH) else RectF(0f, quickTop, cw, quickTop + quickH)).apply { inset(2f * dp, 2f * dp) }
             editPaint.color = android.graphics.Color.WHITE
             editPaint.pathEffect = null
             editPaint.strokeWidth = 4.5f * dp
@@ -1520,13 +1524,16 @@ class CatKeyboardView(
     /** 「簡」切換鍵的位置：左邊那一欄的最下面 */
     private fun scToggleRect() = RectF(0f, kbH - padBottom - panelRowH, panelLeft, kbH - padBottom)
 
+    /** 展開面板的上緣：上方列下面（快捷列在上面時，上方列也往下一條） */
+    private val panelTop get() = barTop + topH
+
     private fun panelLayout(): List<RectF> = panelCache ?: run {
         val w = cw
         val left = panelLeft
         val cell = (w - left) / 6f
         val size = keyH * 0.42f
         var x = left
-        var y = topH + 2 * dp
+        var y = panelTop + 2 * dp
         candidates.map { t ->
             var iw = max(textWidth(t, size) + 24 * dp, cell)
             iw = kotlin.math.ceil(iw / cell) * cell // 對齊格子，看起來比較整齊
@@ -1580,16 +1587,16 @@ class CatKeyboardView(
         val items = panelLayout()
         // 展開的選字面板＝上方列往下延伸：底色、文字、分隔線都照上方列（底色透明就露出鍵盤背景）
         topStyle?.bg?.takeIf { android.graphics.Color.alpha(it) > 0 }?.let {
-            c.drawRect(0f, topH, w, kbH, android.graphics.Paint().apply { color = it })
+            c.drawRect(0f, panelTop, w, kbH, android.graphics.Paint().apply { color = it })
         }
         val line = android.graphics.Paint().apply { color = topDim; alpha = 50; strokeWidth = 1 * dp }
         drawScToggle(c, line)
         c.save()
-        c.clipRect(panelLeft, topH, w, kbH)
+        c.clipRect(panelLeft, panelTop, w, kbH)
         val size = keyH * 0.42f
         items.forEachIndexed { i, r0 ->
             val r = RectF(r0.left, r0.top - panelScroll, r0.right, r0.bottom - panelScroll)
-            if (r.bottom < topH || r.top > kbH) return@forEachIndexed
+            if (r.bottom < panelTop || r.top > kbH) return@forEachIndexed
             theme.drawText(c, candidates[i], r.centerX(), r.centerY(), size, topText)
             c.drawLine(r.left, r.bottom, r.right, r.bottom, line)
             if (r.right < w - 1f) c.drawLine(r.right, r.top + 8 * dp, r.right, r.bottom - 8 * dp, line)
@@ -1600,7 +1607,7 @@ class CatKeyboardView(
     /** 左下角的「簡」：開著＝亮色字＋底下一條線；關著＝淡淡的 */
     private fun drawScToggle(c: Canvas, line: android.graphics.Paint) {
         if (panelLeft <= 0f) return
-        c.drawLine(panelLeft, topH + 8 * dp, panelLeft, kbH - 8 * dp, line)
+        c.drawLine(panelLeft, panelTop + 8 * dp, panelLeft, kbH - 8 * dp, line)
         val r = scToggleRect()
         val on = prefs.simplified
         theme.drawText(c, "簡", r.centerX(), r.centerY(), keyH * 0.4f, if (on) topText else topDim)
@@ -1645,11 +1652,50 @@ class CatKeyboardView(
             }
         }
     private val quickH get() = if (quickItems.isEmpty()) 0f else QUICK_DP * dp
+
+    // ---------- 快捷符號列放在選字列上面（設定） ----------
+    // 平常：上方列（中／En、選字）→ 快捷列 → 按鍵。對調：快捷列 → 上方列 → 按鍵（選字貼著按鍵）。
+    // 上方列、快捷列各自的東西照原本的座標畫，畫的時候再挪到對調後的位置。
+
+    /** 照設定對調（主題工作室關掉：在工作室裡一律用平常的排法，拖圖案、點選位置才對得上） */
+    var followQuickPosition = true
+        set(v) { field = v; requestLayout(); invalidate() }
+    private var quickOnTopPref = prefs.quickOnTop
+    private val swapHead get() = followQuickPosition && quickOnTopPref && quickH > 0f
+    /** 上方列的上緣 */
+    private val barTop get() = if (swapHead) quickH else 0f
+    /** 快捷列的上緣 */
+    private val quickTop get() = if (swapHead) 0f else topH
+    /** 上方列＋快捷列（按鍵從這裡開始，對不對調都一樣） */
+    private val headH get() = topH + quickH
+
+    /** 按在哪一條：0 上方列、1 快捷列、2 按鍵（含展開面板） */
+    private fun zoneOf(y: Float): Int = if (swapHead) when {
+        y < quickH -> 1
+        y < headH -> 0
+        else -> 2
+    } else when {
+        y < topH -> 0
+        y < headH && quickH > 0f -> 1
+        else -> 2
+    }
+
+    /**
+     * 背景類的東西（主題背景、上方列底色、鍵盤背景圖、背景圖案）：照平常的位置畫，
+     * 對調時分三段貼：按鍵區不動、原本 0～topH 那條（上方列）往下挪、原本快捷列那條挪到最上面。
+     */
+    private inline fun drawHeadSwapped(c: Canvas, draw: () -> Unit) {
+        if (!swapHead) { draw(); return }
+        val big = 100000f
+        c.save(); c.clipRect(-big, headH, big, big); draw(); c.restore()
+        c.save(); c.clipRect(-big, quickH, big, headH); c.translate(0f, quickH); draw(); c.restore()
+        c.save(); c.clipRect(-big, 0f, big, quickH); c.translate(0f, -topH); draw(); c.restore()
+    }
     private var quickPressed = -1
 
     private fun quickRect(i: Int): RectF {
         val w = cw / quickItems.size.coerceAtLeast(1)
-        return RectF(w * i, topH + 3 * dp, w * (i + 1), topH + quickH - 1 * dp)
+        return RectF(w * i, quickTop + 3 * dp, w * (i + 1), quickTop + quickH - 1 * dp)
     }
 
     /** 顯示用：把游標位置的 | 拿掉 */
@@ -1660,7 +1706,7 @@ class CatKeyboardView(
         val qs = keyStyles.quick
         // 整列的底色
         qs?.strip?.takeIf { android.graphics.Color.alpha(it) > 0 }?.let {
-            c.drawRect(-sidePad, topH, cw + sidePad, topH + quickH, android.graphics.Paint().apply { color = it }) // 整條（含兩邊）
+            c.drawRect(-sidePad, quickTop, cw + sidePad, quickTop + quickH, android.graphics.Paint().apply { color = it }) // 整條（含兩邊）
         }
         val native = if (qs != null) quickNative() else null
         quickItems.forEachIndexed { i, item ->
@@ -2154,11 +2200,12 @@ class CatKeyboardView(
         }
         forgetPrompt?.let { word ->
             if (e.actionMasked == MotionEvent.ACTION_DOWN) {
-                if (e.y < topH) {
+                if (zoneOf(e.y) == 0) {
                     val (remove, cancel) = forgetButtons(cw)
+                    val by = e.y - barTop
                     when {
-                        remove.contains(e.x, e.y) -> { haptics.perform(this, prefs); forgetPrompt = null; listener?.onForgetAnswer(true) }
-                        cancel.contains(e.x, e.y) -> { haptics.perform(this, prefs); forgetPrompt = null; listener?.onForgetAnswer(false) }
+                        remove.contains(e.x, by) -> { haptics.perform(this, prefs); forgetPrompt = null; listener?.onForgetAnswer(true) }
+                        cancel.contains(e.x, by) -> { haptics.perform(this, prefs); forgetPrompt = null; listener?.onForgetAnswer(false) }
                     }
                     swallowUntilUp = true
                     return true
@@ -2182,7 +2229,8 @@ class CatKeyboardView(
                 val i = e.actionIndex
                 val x = e.getX(i)
                 val y = e.getY(i)
-                if (y < topH) {
+                val zone = zoneOf(y)
+                if (zone == 0) {
                     if (symbolTabs != null && tabsScrollable() && tabPointer < 0) {
                         // 分類列可以左右滑：先記著，放開時沒滑動才算點一下
                         tabPointer = e.getPointerId(i)
@@ -2193,7 +2241,7 @@ class CatKeyboardView(
                         tabVelocity?.recycle()
                         tabVelocity = android.view.VelocityTracker.obtain().also { it.addMovement(e) }
                     } else onTopBarTap(x)
-                } else if (y < topH + quickH) {
+                } else if (zone == 1) {
                     // 快捷符號列：按下去馬上送出
                     val idx = (x / (cw / quickItems.size)).toInt().coerceIn(0, quickItems.size - 1)
                     haptics.perform(this, prefs)
@@ -2354,9 +2402,11 @@ class CatKeyboardView(
                 if (candidates.isEmpty() || symbolTabs != null) return false
                 val x = e.x
                 val y = e.y
+                val zone = zoneOf(y)
                 dragMode = when {
-                    y < topH && x >= cw - expandW -> 3 // 展開箭頭
-                    y < topH -> 1
+                    zone == 0 && x >= cw - expandW -> 3 // 展開箭頭
+                    zone == 0 -> 1
+                    zone == 1 -> 0 // 快捷列（在最上面時，展開面板也蓋不到它）
                     expanded -> 2
                     else -> 0
                 }

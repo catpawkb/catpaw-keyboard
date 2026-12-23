@@ -117,6 +117,7 @@ class StudioActivity : Activity() {
         if (!landscape) outer.addView(tabsBar)
 
         kv = CatKeyboardView(this, prefs, Haptics(this)).apply {
+            followQuickPosition = false // 工作室裡一律用平常的排法（快捷列在選字列下面），拖圖案、點選位置才對得上
             // 快捷符號列有開的話預覽也放上去，看起來才跟實際打字時一樣
             quickItems = if (prefs.quickBar) prefs.quickList() else emptyList()
             editPicker = { key ->

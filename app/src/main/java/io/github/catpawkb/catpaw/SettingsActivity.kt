@@ -1342,6 +1342,12 @@ class SettingsActivity : Activity() {
         dim(prefs.quickBar)
         val outerRoot = root
         root = editor // 下面的東西都放進編輯區
+        root.addView(Switch(this).apply {
+            text = "放在選字列上面（選字列貼著按鍵）"
+            isChecked = prefs.quickOnTop
+            setOnCheckedChangeListener { _, b -> prefs.quickOnTop = b }
+            setPadding(0, (4 * dp).toInt(), 0, (8 * dp).toInt())
+        })
         note("每一行是一個按鈕，最多 ${Prefs.MAX_QUICK} 個：\n・兩個字（像 () 或 「」）：一次打出一組，游標停在中間；先選取文字再按會把它包起來\n・用 | 標游標位置，例如 **|**\n・⇤ 跳到最前面、⇥ 跳到最後面、◀ ▶ 游標左右移一格\n・取消勾選＝暫時不顯示，不用刪掉")
 
         val items = prefs.quickEntries().toMutableList()
