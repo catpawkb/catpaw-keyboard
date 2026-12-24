@@ -47,6 +47,8 @@ ffmpeg -i social-silent.mp4 -ss 0.95 -t 44.1 -i pastel.mp3 -map 0:v -map 1:a -af
 - **鍵盤、單顆按鍵都是 App 自己畫的**：用測試環境（Robolectric）把開發者做的主題「粉色貓爪」
   從經典深色開始一層一層加上去（注音鍵 → 表情鍵 → 功能鍵 → 小貓爪 → 背景），每一層各畫一次。
   單顆按鍵用 4 倍解析度（1680 dpi）畫，裁下來放大。都放在 `assets/kb/`、`assets/keys/`。
+  鍵盤畫面是 v0.76.0 的排法（快捷列在最上面、選字列貼著按鍵）；App 的排法再改的話，`assets/kb/` 要重畫，
+  `intro.html`、`social.html` 裡手指點的位置（`QK_KEY` 快捷列「」、`CY` 第一個候選字）也要跟著改
 - 「粉色貓爪」的圖片（按鍵圖、貓咪臉、貓掌、紙紋背景）是開發者用 ChatGPT 生成的；轉場的水彩貓掌也是開發者提供的
 - 手機框、手指圈圈、選取反白、星星、愛心、選字前的注音框是 `intro.html` 裡畫的示意
 - 字體：App 內建的 jf open 粉圓（SIL OFL 1.1）；App 圖示：`docs/store-assets/icon-512.png`

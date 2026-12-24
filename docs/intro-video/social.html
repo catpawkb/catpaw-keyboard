@@ -224,7 +224,7 @@ function typingScene(t){
     const r0=a-(DOWN+UP); if(r0>=0&&r0<0.45){ const q=r0/0.45; fx+=`<div class="abs" style="left:${X-80}px;top:${Y-80}px;width:160px;height:160px;border-radius:50%;border:6px solid #FF8FA9;opacity:${1-q};transform:scale(${0.4+0.9*q})"></div>`; }
   });
   fx+=parts(t,BURST,0,top,S);
-  const CX=100*S, CY=top+52*S, a=t-T_PICK;
+  const CX=100*S, CY=top+157*S, a=t-T_PICK;   // 第一個候選字（選字列在快捷列下面、貼著按鍵）
   if(a>-0.3&&a<0.55){ const down=a<0?easeOut((a+0.3)/0.3):1, lift=a>0.25?clamp((a-0.25)/0.3):0, r=70-16*down+18*lift, op=(a<-0.1?clamp((a+0.3)/0.2):1)*(1-lift);
     fx+=`<div class="abs" style="left:${CX-r}px;top:${CY-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;background:#ffffff55;border:5px solid #E87C99;opacity:${op}"></div>`; }
   if(t>=T_PICK+0.3) fx+=`<div class="abs" style="left:0;width:912px;top:330px;text-align:center;transform:scale(${back((t-T_PICK-0.3)/0.4)})"><span class="pill" style="font-size:44px;background:#E8557A;color:#fff;box-shadow:0 5px 0 #A9566D">✓ 不打聲調也能打：ㄋㄧㄏㄠ → 你好</span></div>`;
@@ -236,7 +236,7 @@ function typingScene(t){
 // ---------------- 快捷符號列 ----------------
 // ① 按快捷列的「」→ 打出一組「」，游標自動停在中間
 // ② 長按選起「貓咪咖啡廳」→ 按「」→ 變成「貓咪咖啡廳」（游標停在」前面，跟 App 一樣）
-const QK_KEY=[268,157];   // 快捷列「」在鍵盤圖（1080 寬）上的中心
+const QK_KEY=[268,52];    // 快捷列「」在鍵盤圖（1080 寬）上的中心（快捷列在最上面）
 function ring(X,Y,a,hold){ // 手指圈圈：a 是按下去之後幾秒，hold 是按多久
   if(a<=-0.3||a>=hold+0.3) return "";
   const down=a<0?easeOut((a+0.3)/0.3):1, lift=a>hold?clamp((a-hold)/0.3):0, r=70-16*down+18*lift, op=(a<-0.1?clamp((a+0.3)/0.2):1)*(1-lift);
