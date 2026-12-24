@@ -170,6 +170,26 @@ class QuickBarStyleTest {
         val gapX = 1080 / p.quickList().size // 兩顆快捷鈕中間的縫
         assertEquals("最上面（快捷列後面）是圖最上面的紅色", red, b.getPixel(gapX, (kv.floatH + 2 * d).toInt()))
         assertEquals("選字列那條是圖下面的綠色（沒有被換位置）", green, b.getPixel(540, (kv.floatH + 40 * d + 38 * d).toInt()))
+
+        // 快捷列有自己的底色：背景圖改從快捷列下面開始鋪，圖最上面的紅色在選字列那條
+        val strip = Color.parseColor("#FFF1E0")
+        KeyStyles.save(p, KeyStyles(topBar = TopBarStyle(bg = Color.TRANSPARENT), quick = QuickBarStyle(strip = strip))
+            .with(KeyStyles.KEYBOARD, KeyStyle(bgImage = ImageFill(img))))
+        val kv2 = CatKeyboardView(ctx, p, Haptics(ctx))
+        kv2.quickItems = p.quickList()
+        kv2.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+        kv2.layout(0, 0, kv2.measuredWidth, kv2.measuredHeight)
+        assertEquals("從快捷列下面開始鋪", 40 * d, kv2.keyboardImageFrame().top, 0.5f)
+        val b2 = Bitmap.createBitmap(kv2.measuredWidth, kv2.measuredHeight, Bitmap.Config.ARGB_8888)
+        kv2.draw(Canvas(b2))
+        save(b2, "quickbar-full-bleed-image-strip")
+        assertEquals("快捷列那條是它自己的底色", strip, b2.getPixel(gapX, (kv2.floatH + 2 * d).toInt()))
+        assertEquals("快捷列下面就是圖最上面的紅色", red, b2.getPixel(540, (kv2.floatH + 40 * d + 2 * d).toInt()))
+        // 快捷列關掉：一樣鋪滿整個鍵盤
+        kv2.quickItems = emptyList()
+        kv2.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+        kv2.layout(0, 0, kv2.measuredWidth, kv2.measuredHeight)
+        assertEquals(0f, kv2.keyboardImageFrame().top)
     }
 
     @Test fun stitchBorderOnQuickBar() {

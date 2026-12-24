@@ -2018,14 +2018,10 @@ class StudioActivity : Activity() {
     }
 
     /** 背景圖片鋪的範圍變了：問要不要現在重新裁切 */
-    private fun askRecropBackground(bg: ImageFill) {
-        val nowClear = kv.keyboardImageFrame().top == 0f
+    private fun askRecropBackground(bg: ImageFill, message: String) {
         AlertDialog.Builder(this)
             .setTitle("背景圖片的範圍變了")
-            .setMessage(
-                if (nowClear) "上方列變透明，背景圖片會往上鋪滿整個鍵盤，比例變高了，圖片可能被放大、左右被裁掉一點。要現在重新調整嗎？"
-                else "上方列不透明了，背景圖片只鋪在上方列下面，比例變扁了，圖片可能被放大、上下被裁掉一點。要現在重新調整嗎？",
-            )
+            .setMessage(message)
             .setPositiveButton("調整") { _, _ -> openCrop(kbId, bg) }
             .setNegativeButton("之後再說", null)
             .show()
@@ -2061,11 +2057,15 @@ class StudioActivity : Activity() {
         val cur = styles.topBarFor(page) ?: TopBarStyle()
         val now = kv.topBarColors()
         colorRow("底色", cur.bg, now.bg!!, allowTransparent = true) { v ->
-            val wasClear = kv.keyboardImageFrame().top == 0f
+            val wasTop = kv.keyboardImageFrame().top
             setTopBar { it.copy(bg = v) }
             // 上方列透明↔不透明：背景圖片鋪的範圍變了（變高或變扁），問要不要重新調整
             val bg = styles.keyboardImageFor(page)
-            if (bg != null && wasClear != (kv.keyboardImageFrame().top == 0f)) askRecropBackground(bg)
+            val nowTop = kv.keyboardImageFrame().top
+            if (bg != null && wasTop != nowTop) askRecropBackground(bg,
+                if (nowTop < wasTop) "上方列變透明，背景圖片會往上" + (if (nowTop == 0f) "鋪滿整個鍵盤" else "鋪到上方列後面（快捷列有底色，從快捷列下面開始）") +
+                    "，比例變高了，圖片可能被放大、左右被裁掉一點。要現在重新調整嗎？"
+                else "上方列不透明了，背景圖片只鋪在上方列下面，比例變扁了，圖片可能被放大、上下被裁掉一點。要現在重新調整嗎？")
         }
         text("透明：看得到下面的鍵盤背景；有背景圖片的話，圖片會往上鋪滿整個鍵盤（範圍變高，可以到「鍵盤背景」按「裁切」重新調整）。", 12f, dim = true)
         colorRow("選中的底色（${words[0]}）", cur.tab, now.tab!!, allowTransparent = true) { v -> setTopBar { it.copy(tab = v) } }
@@ -2264,8 +2264,17 @@ class StudioActivity : Activity() {
         val now = kv.quickBarColors()
         val hasFrame = cur.frame != null
         // 主題原本的快捷列沒有自己的底色：看到的是鍵盤背景（背景圖片也會透過來），不要顯示成一個顏色
-        colorRow("整列的底色", cur.strip, now.strip!!, allowTransparent = true, unsetText = "沒有底色，看得到鍵盤背景") { v -> setQuick({ it.copy(strip = v) }) }
-        text("選一個顏色，整列就會塗上那個顏色（會蓋住背景圖片）。", 12f, dim = true)
+        colorRow("整列的底色", cur.strip, now.strip!!, allowTransparent = true, unsetText = "沒有底色，看得到鍵盤背景") { v ->
+            val wasTop = kv.keyboardImageFrame().top
+            setQuick({ it.copy(strip = v) })
+            // 鋪滿整個鍵盤的背景圖片：快捷列有底色時改從快捷列下面開始鋪，範圍變了，問要不要重新調整
+            val bg = styles.keyboardImageFor(page)
+            val nowTop = kv.keyboardImageFrame().top
+            if (bg != null && wasTop != nowTop) askRecropBackground(bg,
+                if (nowTop > wasTop) "快捷列有底色了，背景圖片改從快捷列下面開始鋪，比例變扁了，圖片可能被放大、上下被裁掉一點。要現在重新調整嗎？"
+                else "快捷列沒有底色了，背景圖片會往上鋪到快捷列後面，比例變高了，圖片可能被放大、左右被裁掉一點。要現在重新調整嗎？")
+        }
+        text("選一個顏色，整列就會塗上那個顏色。鋪滿整個鍵盤的背景圖片，會改成從快捷列下面開始鋪。", 12f, dim = true)
 
         // 按鈕圖片（九宮格）
         val head = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, px(6f), 0, 0) }

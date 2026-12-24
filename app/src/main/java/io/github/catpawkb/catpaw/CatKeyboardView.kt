@@ -825,10 +825,18 @@ class CatKeyboardView(
     /** 鍵盤背景圖鋪的範圍：上方列（選字列）下面的整塊 */
     /**
      * 鍵盤背景圖鋪的範圍：
-     * - 上方列透明時鋪滿整個鍵盤，由上往下照原樣一整張（開快捷列時，圖最上面那條在快捷列後面）
+     * - 上方列透明時鋪滿整個鍵盤，由上往下照原樣一整張（開快捷列時，圖最上面那條在快捷列後面）；
+     *   但快捷列有自己的底色時，從快捷列下面開始鋪（快捷列那條是它自己的顏色，圖整張露在下面）
      * - 不然只鋪按鍵區（上方列下面）。快捷列在最上面、不算在裡面：開不開快捷列，背景圖的大小都一樣（有畫框的圖，框也剛好圍住按鍵）
      */
-    fun keyboardImageFrame(): RectF = RectF(0f, if (topBarClear) 0f else headH, width.toFloat(), kbH)
+    fun keyboardImageFrame(): RectF = RectF(0f, when {
+        !topBarClear -> headH
+        quickStripSolid -> quickH
+        else -> 0f
+    }, width.toFloat(), kbH)
+
+    /** 快捷列有自己的底色（不透明） */
+    private val quickStripSolid get() = quickH > 0f && keyStyles.quick?.strip?.let { android.graphics.Color.alpha(it) > 0 } == true
 
     // ---------- 上方列（中／En、選字列、符號分類列）的顏色 ----------
 
