@@ -1,6 +1,6 @@
 # 貓爪鍵盤介紹影片（找測試夥伴用）
 
-`catpaw-intro.mp4`：直式 1080 × 1920、約 60 秒、沒有聲音，傳到 LINE、IG 限動都可以。
+`catpaw-intro.mp4`：直式 1080 × 1920、約 68 秒、沒有聲音，傳到 LINE、IG 限動都可以。
 不是商店用的預覽影片，是給親友快速了解貓爪鍵盤、邀請他們幫忙封閉測試的。
 
 ## 內容
@@ -10,7 +10,7 @@
 | 開頭 | 每天打字的鍵盤，能改到多細？（超大表情鍵 😊 → 貓咪，鍵盤一起變身） |
 | 主題工作室 | 每一顆按鍵，都能自己設計：①所有注音鍵 → ②表情鍵 → ③空白鍵、刪除鍵 → ④小貓爪 → ⑤背景，一層一層改造；每一步先說要改什麼 → 單顆按鍵變身 → 鍵盤跟著變 → 框出改的是哪顆 |
 | 按鍵動畫 | 連按鍵動畫都能自己挑（冒出自己畫的貓掌）＋不打聲調也能打（ㄋㄧㄏㄠ → 你好） |
-| 快捷符號列 | 常用符號，一按就到：①按快捷列的「」→ 打出一組，游標自動跳到中間 ②選起「貓咪咖啡廳」再按 → 直接包起來 |
+| 快捷符號列 | 常用符號，一按就到：先在設定打開（鍵盤最上面長出一排）→ ①按「」打出一組、游標跳到中間 ②選起「貓咪咖啡廳」再按 → 包起來 ③打 ㄅㄧㄖ 還沒選字就按『』→『比如』 |
 | 不連網 | 打的字只留在你的手機裡 |
 | 結尾 | 先只有 logo 和「每一顆鍵，都由你設計」；再往上讓位給「需要你幫忙測試！」、條列、私訊 Play 商店的 Gmail |
 
@@ -25,7 +25,7 @@
 - 前景整個縮到 0.8、往下 200px，避開平台介面會蓋住的上方、下方、右邊；背景和轉場維持滿版
 - 結尾：「徵求測試夥伴！」＋「留言『想試』，我私訊報名方式給你」（公開貼文不要叫人把 Gmail 留在留言區）
 
-- 長度約 44 秒，**有配樂**（親友版 `catpaw-intro.mp4` 沒有聲音）
+- 長度約 52 秒，**有配樂**（親友版 `catpaw-intro.mp4` 沒有聲音）
 
 ### 配樂
 
@@ -37,7 +37,7 @@
 重新產生：先照下面的方法把 `social.html` 輸出成沒有聲音的 `social-silent.mp4`，再配上音樂：
 
 ```bash
-ffmpeg -i social-silent.mp4 -ss 0.95 -t 44.1 -i pastel.mp3 -map 0:v -map 1:a -af "afade=t=in:d=0.15,afade=t=out:st=41.3:d=2.8,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000" -c:v copy -c:a aac -b:a 192k -movflags +faststart -shortest docs/intro-video/catpaw-social.mp4
+ffmpeg -i social-silent.mp4 -ss 0.95 -t 52.1 -i pastel.mp3 -map 0:v -map 1:a -af "afade=t=in:d=0.15,afade=t=out:st=49.3:d=2.8,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000" -c:v copy -c:a aac -b:a 192k -movflags +faststart -shortest docs/intro-video/catpaw-social.mp4
 ```
 
 改了 `social.html` 的時間，記得重新對一次轉場和小節線。
@@ -47,7 +47,8 @@ ffmpeg -i social-silent.mp4 -ss 0.95 -t 44.1 -i pastel.mp3 -map 0:v -map 1:a -af
 - **鍵盤、單顆按鍵都是 App 自己畫的**：用測試環境（Robolectric）把開發者做的主題「粉色貓爪」
   從經典深色開始一層一層加上去（注音鍵 → 表情鍵 → 功能鍵 → 小貓爪 → 背景），每一層各畫一次。
   單顆按鍵用 4 倍解析度（1680 dpi）畫，裁下來放大。都放在 `assets/kb/`、`assets/keys/`。
-  鍵盤畫面是 v0.76.0 的排法（快捷列在最上面、選字列貼著按鍵）；App 的排法再改的話，`assets/kb/` 要重畫，
+  鍵盤畫面是 v0.77 的排法：前面幾段（`stage0`～`stage5`、`pink-zhuyin`、`pink-cand`）沒有快捷列，跟剛裝好一樣；
+  快捷列那段（`pink-zhuyin-q`、`pink-bi-q`）開了快捷列（在最上面、選字列貼著按鍵）。App 的排法再改的話，`assets/kb/` 要重畫，
   `intro.html`、`social.html` 裡手指點的位置（`QK_KEY` 快捷列「」、`CY` 第一個候選字）也要跟著改
 - 「粉色貓爪」的圖片（按鍵圖、貓咪臉、貓掌、紙紋背景）是開發者用 ChatGPT 生成的；轉場的水彩貓掌也是開發者提供的
 - 手機框、手指圈圈、選取反白、星星、愛心、選字前的注音框是 `intro.html` 裡畫的示意

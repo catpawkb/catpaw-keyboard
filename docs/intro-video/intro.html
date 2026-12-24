@@ -79,20 +79,22 @@ body{font-family:H,sans-serif;background:#FEC4CC;position:relative}
 // 原則：看得懂比快重要。一次只講一件事，標題先單獨出現讓人看完，再開始示範。
 const SCN=["s0","s4","s2","s6","s8","s7"];  // 開頭 → 主題工作室 → 按鍵動畫 → 快捷符號列 → 不連網 → 結尾
 const INTRO={s4:2.5,s2:1.6,s6:1.4};          // 每段標題先單獨停多久，才開始示範
-// 快捷符號列分兩拍：①一按就是一組、游標跳中間 ②選好字再按、直接包起來
+// 快捷符號列：先打開，再三步：①一按就是一組 ②選好字再按 ③還沒選字就按
 const QK1_TAP=0.9, QK1_HOLD=2.3, QK_GAP=0.5;  // ①：多久後按「」、按完停多久；換到②之前空一下
-const QK2_SEL=0.6, QK2_TAP=1.6, QK2_HOLD=2.6; // ②：多久後長按選字、選好後多久按「」、包好後停多久
-const QK_BEAT2=QK1_TAP+0.3+QK1_HOLD+QK_GAP;
+const QK2_SEL=0.6, QK2_TAP=1.6, QK2_HOLD=2.2; // ②：多久後長按選字、選好後多久按「」、包好後停多久
+const QK3_TAP=1.0, QK3_HOLD=2.6;              // ③：候選字出來後多久按『』、包好後停多久
+const QK_OPEN=2.6;                            // 打開快捷列那一步多長
+const QK_BEAT2=QK1_TAP+0.3+QK1_HOLD+QK_GAP, QK_BEAT3=QK2_SEL+QK2_TAP+0.3+QK2_HOLD+QK_GAP;
 const BEAT=4.2, NSTEP=5;                       // 主題工作室：每一步幾秒、幾步
 const TY_GAP=0.78, TY_CAND=0.9, TY_HOLD=2.6;   // 按鍵動畫：每按一下隔多久、選字列停多久、打好後停多久
 const LEN={s0:3.9, s4:INTRO.s4+BEAT*NSTEP+0.3,
-  s2:INTRO.s2+0.35+3*TY_GAP+0.46+TY_CAND+0.3+TY_HOLD, s6:INTRO.s6+QK_BEAT2+QK2_SEL+QK2_TAP+0.3+QK2_HOLD, s8:4.0, s7:9.2};
+  s2:INTRO.s2+0.35+3*TY_GAP+0.46+TY_CAND+0.3+TY_HOLD, s6:INTRO.s6+QK_OPEN+QK_BEAT2+QK_BEAT3+0.45+2*0.42+0.3+QK3_TAP+0.3+QK3_HOLD, s8:4.0, s7:9.2};
 const B=[]; { let a=0; for(const n of SCN){ B.push(a); a+=LEN[n]; } }
 const DUR=B[B.length-1]+LEN.s7;
 const sceneAt=t=>{let k=0;for(let i=0;i<B.length;i++) if(t>=B[i]) k=i; return SCN[k]};
 const st=n=>B[SCN.indexOf(n)];
 const demo=n=>st(n)+INTRO[n];
-window.PRELOAD=["assets/kb/stage0.webp","assets/kb/stage1.webp","assets/kb/stage2.webp","assets/kb/stage3.webp","assets/kb/stage4.webp","assets/kb/stage5.webp","assets/kb/pink-zhuyin.webp","assets/kb/pink-cand.webp","assets/particle-paw.webp","assets/paw-transition.webp","../store-assets/icon-512.png"]
+window.PRELOAD=["assets/kb/stage0.webp","assets/kb/stage1.webp","assets/kb/stage2.webp","assets/kb/stage3.webp","assets/kb/stage4.webp","assets/kb/stage5.webp","assets/kb/pink-zhuyin.webp","assets/kb/pink-cand.webp","assets/kb/pink-zhuyin-q.webp","assets/kb/pink-bi-q.webp","assets/particle-paw.webp","assets/paw-transition.webp","../store-assets/icon-512.png"]
   .concat(["to_emoji","zy_ㄅ","zy_ㄆ","space"].flatMap(k=>[0,1,2,3,4,5].map(s=>`assets/keys/key-${k}-stage${s}.webp`)));
 
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -116,8 +118,8 @@ function parts(t,list,ox,oy,sc){ let h="";
 
 // 鍵位（1080 寬的鍵盤圖；粉色貓爪有快捷列，按鍵往下 105）
 const ROWS=["ㄅㄉˇˋㄓˊ˙ㄚㄞㄢ","ㄆㄊㄍㄐㄔㄗㄧㄛㄟㄣ","ㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ","ㄈㄌㄏㄒㄖㄙㄩㄝㄡㄥ"];
-const ROWY=[176,294,410,528,646], QOFF=105;
-function keyXY(ch){ for(let r=0;r<4;r++){const c=[...ROWS[r]].indexOf(ch); if(c>=0) return [56+108*c, ROWY[r]+QOFF];} return [540,400]; }
+const ROWY=[176,294,410,528,646];   // 沒有快捷列的鍵盤圖；有快捷列的再往下 105
+function keyXY(ch,qoff=0){ for(let r=0;r<4;r++){const c=[...ROWS[r]].indexOf(ch); if(c>=0) return [56+108*c, ROWY[r]+qoff];} return [540,400]; }
 
 // 背景
 const BGS={
@@ -148,7 +150,7 @@ function hookScene(t){
   const rise=(1-easeOut((t-0.3)/0.5))*900;
   let h=`<div class="kbcard" style="top:${KT+rise}px"><img src="assets/kb/stage0.webp">
     <img src="assets/kb/stage5.webp" style="position:absolute;left:14px;top:14px;width:992px;border-radius:30px;clip-path:inset(0 ${(1-ease(q))*100}% 0 0)"></div>`;
-  if(q>0&&q<1){ const x=44+992*ease(q); h+=`<div class="abs" style="left:${x-14}px;top:${KT-20}px;width:28px;height:${842*K+60}px;border-radius:14px;background:linear-gradient(180deg,#fff0,#fff 20%,#FFE38A 50%,#fff 80%,#fff0);box-shadow:0 0 30px 12px #fff9"></div>`; }
+  if(q>0&&q<1){ const x=44+992*ease(q); h+=`<div class="abs" style="left:${x-14}px;top:${KT-20}px;width:28px;height:${737*K+60}px;border-radius:14px;background:linear-gradient(180deg,#fff0,#fff 20%,#FFE38A 50%,#fff 80%,#fff0);box-shadow:0 0 30px 12px #fff9"></div>`; }
   h+=parts(t,HOOK_P,44,KT+14,K);
   $("s0kb").innerHTML=h;
 }
@@ -158,8 +160,8 @@ function hookScene(t){
 // hl：改的按鍵在鍵盤圖（1080 寬）上的位置 [x, y, 寬, 高]
 const STEPS=[
   {key:"zy_ㄅ",text:"① 所有注音鍵，一次換好"},
-  {key:"to_emoji",text:"② 只改一顆也行：表情鍵換成貓咪",hl:[[272,704,100,102]]},
-  {key:"space",text:"③ 空白鍵、刪除鍵，換成自己的圖",hl:[[382,704,258,102],[760,704,150,102]]},
+  {key:"to_emoji",text:"② 只改一顆也行：表情鍵換成貓咪",hl:[[272,599,100,102]]},
+  {key:"space",text:"③ 空白鍵、刪除鍵，換成自己的圖",hl:[[382,599,258,102],[760,599,150,102]]},
   {key:"zy_ㄆ",text:"④ 貼上小貓爪，大小、角度都能調"},
   {key:"zy_ㄅ",text:"⑤ 最後換上紙紋背景和蕾絲邊"}];
 const ST_KEY=1.2, ST_SWEEP=1.9, ST_SWEEP_LEN=0.8;   // 這一步開始後幾秒：按鍵變身、鍵盤開始變
@@ -172,7 +174,7 @@ function studioScene(t){
   const rise=(1-easeOut((t-(st("s4")+0.35))/0.5))*1000;
   h+=`<div class="kbcard" style="top:${KT+rise}px;box-shadow:0 20px 50px #0007,0 0 0 3px #ffffff33"><img src="assets/kb/stage${from}.webp">
     ${t>=s?`<img src="assets/kb/stage${to}.webp" style="position:absolute;left:14px;top:14px;width:992px;border-radius:30px;clip-path:inset(0 ${(1-ease(q))*100}% 0 0)">`:""}</div>`;
-  if(t>=s&&q>0&&q<1){ const x=44+992*ease(q); h+=`<div class="abs" style="left:${x-14}px;top:${KT-20}px;width:28px;height:${842*K+60}px;border-radius:14px;background:linear-gradient(180deg,#fff0,#fff 20%,#FFE38A 50%,#fff 80%,#fff0);box-shadow:0 0 30px 12px #fff9"></div>`; }
+  if(t>=s&&q>0&&q<1){ const x=44+992*ease(q); h+=`<div class="abs" style="left:${x-14}px;top:${KT-20}px;width:28px;height:${737*K+60}px;border-radius:14px;background:linear-gradient(180deg,#fff0,#fff 20%,#FFE38A 50%,#fff 80%,#fff0);box-shadow:0 0 30px 12px #fff9"></div>`; }
   if(t<s){ $("stage").innerHTML=h; return; }
   // 鍵盤變好之後：框出改的是哪幾顆
   const st_=STEPS[i];
@@ -203,7 +205,7 @@ const BURST=TAPS.flatMap((ch,i)=>{ const [x,y]=keyXY(ch); const t=TAPT[i]+DOWN+U
 let S=912/1080, SCREEN_H=1242;
 const kbTop=h=>SCREEN_H-h*S;
 function typingScene(t){
-  let fx="", field=""; const top=kbTop(842);
+  let fx="", field=""; const top=kbTop(737);
   const comp=TAPS.filter((_,i)=>t>=TAPT[i]+DOWN).join("");
   if(t<T_PICK+0.12) field=`${comp?`<span class="comp">${comp}</span>`:""}<span class="caret"></span>`;
   else field=`<span style="display:inline-block;transform:scale(${back((t-T_PICK-0.12)/0.4)})">你好</span><span class="caret"></span>`;
@@ -218,7 +220,7 @@ function typingScene(t){
     const r0=a-(DOWN+UP); if(r0>=0&&r0<0.45){ const q=r0/0.45; fx+=`<div class="abs" style="left:${X-80}px;top:${Y-80}px;width:160px;height:160px;border-radius:50%;border:6px solid #FF8FA9;opacity:${1-q};transform:scale(${0.4+0.9*q})"></div>`; }
   });
   fx+=parts(t,BURST,0,top,S);
-  const CX=100*S, CY=top+157*S, a=t-T_PICK;   // 第一個候選字（選字列在快捷列下面、貼著按鍵）
+  const CX=100*S, CY=top+52*S, a=t-T_PICK;   // 第一個候選字（這段的鍵盤沒有快捷列）
   if(a>-0.3&&a<0.55){ const down=a<0?easeOut((a+0.3)/0.3):1, lift=a>0.25?clamp((a-0.25)/0.3):0, r=70-16*down+18*lift, op=(a<-0.1?clamp((a+0.3)/0.2):1)*(1-lift);
     fx+=`<div class="abs" style="left:${CX-r}px;top:${CY-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;background:#ffffff55;border:5px solid #E87C99;opacity:${op}"></div>`; }
   if(t>=T_PICK+0.3) fx+=`<div class="abs" style="left:0;width:912px;top:330px;text-align:center;transform:scale(${back((t-T_PICK-0.3)/0.4)})"><span class="pill" style="font-size:44px;background:#E8557A;color:#fff;box-shadow:0 5px 0 #A9566D">✓ 不打聲調也能打：ㄋㄧㄏㄠ → 你好</span></div>`;
@@ -228,49 +230,73 @@ function typingScene(t){
 }
 
 // ---------------- 快捷符號列 ----------------
+// 打開：設定裡打開「快捷符號列」，鍵盤最上面多一排（前面幾段的鍵盤都沒有，跟剛裝好一樣）
 // ① 按快捷列的「」→ 打出一組「」，游標自動停在中間
 // ② 長按選起「貓咪咖啡廳」→ 按「」→ 變成「貓咪咖啡廳」（游標停在」前面，跟 App 一樣）
+// ③ 打 ㄅㄧㄖ、還沒選字 → 按『』→ 第一個候選字直接包好：『比如』
 const QK_KEY=[268,52];    // 快捷列「」在鍵盤圖（1080 寬）上的中心（快捷列在最上面）
+const QK_KEY2=[448,52];   // 快捷列『』
 function ring(X,Y,a,hold){ // 手指圈圈：a 是按下去之後幾秒，hold 是按多久
   if(a<=-0.3||a>=hold+0.3) return "";
   const down=a<0?easeOut((a+0.3)/0.3):1, lift=a>hold?clamp((a-hold)/0.3):0, r=70-16*down+18*lift, op=(a<-0.1?clamp((a+0.3)/0.2):1)*(1-lift);
   return `<div class="abs" style="left:${X-r}px;top:${Y-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;background:#ffffff55;border:5px solid #E87C99;opacity:${op}"></div>`; }
 const BR=(c,pop)=>`<span style="display:inline-block;color:#E8557A;transform:scale(${pop})">${c}</span>`;
-function tapQuick(t,T,top){ // 手指按快捷列的「」
-  const X=QK_KEY[0]*S, Y=top+QK_KEY[1]*S, a=t-T; let h=ring(X,Y,a,0.25);
+function tapQuick(t,T,top,k=QK_KEY){ // 手指按快捷列的按鈕
+  const X=k[0]*S, Y=top+k[1]*S, a=t-T; let h=ring(X,Y,a,0.25);
   if(a>=0&&a<0.3) h+=`<div class="abs" style="left:${X-72}px;top:${Y-30}px;width:144px;height:60px;border-radius:14px;background:#73434333"></div>`;
   return h; }
 function sparkle(t,T,xs){ if(t<T) return ""; let h=""; const q=clamp((t-T)/0.7);
   for(const [x0,side] of xs) for(let j=0;j<3;j++){ const ang=(j-1)*0.7+(side<0?Math.PI:0), r=30+90*easeOut(q);
     h+=`<div class="particle" style="left:${x0+31+Math.cos(ang)*r}px;top:${246+Math.sin(ang)*r}px;opacity:${1-q};transform:scale(${0.9-0.4*q}) rotate(${q*160}deg)">${STAR}</div>`; }
   return h; }
+const QK_STEPS=["先在設定打開「⌨ 快捷符號列」","① 一按就是一組，游標自動跳到中間","② 先選好字再按，直接包起來","③ 還沒選字就按，第一個候選字直接包好"];
 function quickScene(t){
-  const T1=demo("s6"), T2=T1+QK_BEAT2, top=kbTop(842); let fx="", field="", step;
+  const T0=demo("s6"), T1=T0+QK_OPEN, T2=T1+QK_BEAT2, T3=T2+QK_BEAT3, END=st("s6")+LEN.s6;
+  const ph=t<T1?0:t<T2-QK_GAP?1:t<T3-QK_GAP?2:3;          // 現在是哪一步（換步驟前空 QK_GAP）
+  const phStart=[T0,T1,T2,T3][ph], phEnd=[T1,T2,T3,END+1][ph]-(ph<3?QK_GAP:0);
+  let fx="", field="";
   const blink=`<span class="caret" style="opacity:${Math.sin(t*9)>-0.3?1:0.15}"></span>`;
-  if(t<T2-QK_GAP){
+  // 鍵盤：打開前沒有快捷列；打開時快捷列從上方列後面長出來（按鍵不動）
+  const TO=T0+0.9, open=clamp((t-TO)/0.5);
+  const qkb=t>=TO, top=kbTop(qkb?842:737);
+  if(ph===0){
+    field=`今天要去${blink}`;
+  } else if(ph===1){
     // ① 一按就是一組，游標跳中間
-    step="① 一按就是一組，游標自動跳到中間";
     const TW=T1+QK1_TAP+0.3, fade=1-clamp((t-(T2-QK_GAP-0.3))/0.3);
     field=`<span style="opacity:${fade}">${t<TW?`今天要去${blink}`:`今天要去${BR("「",back((t-TW)/0.4))}${blink}${BR("」",back((t-TW)/0.4))}`}</span>`;
     fx+=tapQuick(t,T1+QK1_TAP,top)+sparkle(t,TW,[[48+4*62,-1],[48+5*62,1]]);
-  } else {
+  } else if(ph===2){
     // ② 先選好字再按，直接包起來
-    step="② 先選好字再按，直接包起來";
-    const TS=T2+QK2_SEL, TT=TS+QK2_TAP, TW=TT+0.3, fin=clamp((t-(T2-QK_GAP))/0.3);
+    const TS=T2+QK2_SEL, TT=TS+QK2_TAP, TW=TT+0.3, fin=clamp((t-(T2-QK_GAP))/0.3), fade=1-clamp((t-(T3-QK_GAP-0.3))/0.3);
     const HANDLE=d=>`<span class="abs" style="${d}:-17px;bottom:-30px;width:34px;height:34px;background:#E8557A;border-radius:${d==="left"?"50% 0 50% 50%":"0 50% 50% 50%"}"></span>`;
     if(t<TS+0.3) field=`今天要去貓咪咖啡廳${t>=T2?blink:""}`;
     else if(t<TW){ const w=easeOut((t-TS-0.3)/0.45)*100;
       field=`今天要去<span style="position:relative;background:linear-gradient(90deg,#FFC2D1 ${w}%,transparent ${w}%);border-radius:6px">貓咪咖啡廳${w>=99?HANDLE("left")+HANDLE("right"):""}</span>`; }
     else field=`今天要去${BR("「",back((t-TW)/0.4))}貓咪咖啡廳${blink}${BR("」",back((t-TW)/0.4))}`;
-    field=`<span style="opacity:${fin}">${field}</span>`;
+    field=`<span style="opacity:${fin*fade}">${field}</span>`;
     fx+=ring(48+6.5*62,246,t-TS,0.6)+tapQuick(t,TT,top)+sparkle(t,TW,[[48+4*62,-1],[48+10*62,1]]);
+  } else {
+    // ③ 打 ㄅㄧㄖ，還沒選字就按『』：第一個候選字「比如」直接包好
+    const fin=clamp((t-(T3-QK_GAP))/0.3), TAPS3=["ㄅ","ㄧ","ㄖ"].map((c,i)=>[c,T3+0.45+i*0.42]);
+    const TC=TAPS3[2][1]+0.3, TT=TC+QK3_TAP, TW=TT+0.3;
+    const typed=TAPS3.filter(([,tt])=>t>=tt+0.12).map(([c])=>c).join("");
+    if(t<TW) field=`${typed?`<span class="comp">${typed}</span>`:""}${blink}`;
+    else field=`${BR("『",back((t-TW)/0.4))}比如${BR("』",back((t-TW)/0.4))}${blink}`;
+    field=`<span style="opacity:${fin}">${field}</span>`;
+    for(const [c,tt] of TAPS3){ const [x,y]=keyXY(c,105); fx+=ring(x*S, top+y*S, t-tt, 0.15); }
+    fx+=tapQuick(t,TT,top,QK_KEY2)+sparkle(t,TW,[[48,-1],[48+3*62,1]]);
+    if(t>=TC&&t<TW){ $("kbwrap").innerHTML=`<div class="kb" style="top:${top}px"><img src="assets/kb/pink-bi-q.webp"></div>`; }
   }
   // 這一步在做什麼：放在標題下面（跟主題工作室一樣）
-  const sIn=t<T2-QK_GAP?clamp((t-(T1-0.4))/0.3)*(1-clamp((t-(T2-QK_GAP-0.3))/0.3)):clamp((t-(T2-QK_GAP))/0.3);
-  $("qkstep").innerHTML=`<span class="pill" style="font-size:44px">${step}</span>`;
+  const sIn=clamp((t-(phStart-0.4))/0.3)*(ph<3?1-clamp((t-(phEnd-0.3))/0.3):1);
+  $("qkstep").innerHTML=`<span class="pill" style="font-size:44px">${QK_STEPS[ph]}</span>`;
   $("qkstep").style.opacity=sIn;
   $("field").innerHTML=field; $("fx").innerHTML=fx;
-  $("kbwrap").innerHTML=`<div class="kb" style="top:${top}px"><img src="assets/kb/pink-zhuyin.webp"></div>`;
+  const choosing3=ph===3&&t>=[T3+0.45+2*0.42+0.3][0]&&t<T3+0.45+2*0.42+0.3+QK3_TAP+0.3;
+  if(!choosing3) $("kbwrap").innerHTML=qkb
+    ? `<div class="kb" style="top:${top}px"><img src="assets/kb/pink-zhuyin-q.webp" style="clip-path:inset(${(1-ease(open))*105*S}px 0 0 0)"></div>`
+    : `<div class="kb" style="top:${top}px"><img src="assets/kb/pink-zhuyin.webp"></div>`;
 }
 
 // ---------------- 轉場：各不相同，蓋滿後停一下 ----------------
