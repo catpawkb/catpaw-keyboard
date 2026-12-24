@@ -117,7 +117,6 @@ class StudioActivity : Activity() {
         if (!landscape) outer.addView(tabsBar)
 
         kv = CatKeyboardView(this, prefs, Haptics(this)).apply {
-            followQuickPosition = false // 工作室裡一律用平常的排法（快捷列在選字列下面），拖圖案、點選位置才對得上
             // 快捷符號列有開的話預覽也放上去，看起來才跟實際打字時一樣
             quickItems = if (prefs.quickBar) prefs.quickList() else emptyList()
             editPicker = { key ->
@@ -717,7 +716,7 @@ class StudioActivity : Activity() {
             text("正在設計：${TABS.first { it.first == tab }.second}頁", 18f, bold = true).setPadding(0, px(10f), 0, 0)
             val active = ThemeStore.activeId(live)
             text(
-                "👆 點${previewWhere}鍵盤的按鍵（或最上面那一列）改它的樣子。改好按右上角「儲存」才會存起來" +
+                "👆 點${previewWhere}鍵盤的按鍵（或上面的「中／En」那一列、快捷列）改它的樣子。改好按右上角「儲存」才會存起來" +
                     if (active == themeId) "，鍵盤正在用這個主題，存了就會換成新的樣子。"
                     else "；鍵盤現在用的是「${ThemeStore.nameOf(this, active)}」，存了也不會換，要用的話到主題清單點它。",
                 14f,
@@ -1264,7 +1263,7 @@ class StudioActivity : Activity() {
         header("正在編輯：鍵盤背景")
         section("背景圖片")
         imageRow(kbId, "", styles.keyboardImageFor(page))
-        text("鋪滿選字列下面的整塊（按鍵後面）。", 13f, dim = true)
+        text("鋪滿按鍵後面的整塊（開著快捷符號列時，最上面那條也是）。", 13f, dim = true)
         section("背景上的圖案")
         text("背景的圖案預設在按鍵後面（可以放在鍵和鍵之間的空隙），也可以設定成蓋在按鍵上面。", 13f, dim = true)
         decalList(Decal.bgFor(page))

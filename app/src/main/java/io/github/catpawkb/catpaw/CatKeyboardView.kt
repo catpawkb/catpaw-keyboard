@@ -391,7 +391,6 @@ class CatKeyboardView(
     }
 
     fun reloadPrefs() {
-        quickOnTopPref = prefs.quickOnTop
         theme = Themes.byName(prefs.theme, dp, prefs)
         stickers = Stickers.load(context, prefs)
         keyStyles = KeyStyles.load(prefs)
@@ -520,15 +519,18 @@ class CatKeyboardView(
             navPaint.color = systemNavColor
             c.drawRect(0f, kbH, w, kbH + navInset, navPaint)
         }
-        drawHeadSwapped(c) {
-            drawTopBarBg(c, w)
-            keyStyles.keyboardImageFor(pageScope)?.let { ImageFill.draw(c, it, keyboardImageFrame(), null, fillBitmap(it.img), fillAnim(it)) }
+        drawHeadSwapped(c) { drawTopBarBg(c, w) }
+        keyStyles.keyboardImageFor(pageScope)?.let { f ->
+            // 鋪滿整個鍵盤（上方列透明）的背景圖：圖最上面那條是照上方列設計的（例如花邊、上方列的裝飾），
+            // 跟著上方列分段搬；只鋪按鍵區的直接畫在按鍵區
+            val draw = { ImageFill.draw(c, f, keyboardImageFrame(), null, fillBitmap(f.img), fillAnim(f)) }
+            if (topBarClear) drawHeadSwapped(c) { draw() } else draw()
         }
         // 背景、背景圖鋪滿整個寬；其他（上方列的字、快捷列、按鍵、圖案）畫在中間的按鍵區
         c.save()
         c.translate(sidePad, 0f)
         w = cw
-        drawHeadSwapped(c) { drawBgDecals(c, front = false) }
+        drawBgDecals(c, front = false)
         // 選字列用「選字字體」，「中 / En」和分類列用按鍵字體
         c.save(); c.translate(0f, barTop); drawTopBar(c, w); c.restore()
         if (expanded) {
@@ -564,7 +566,7 @@ class CatKeyboardView(
                 if (s != 1f) c.restore()
                 if (inGrid) c.restore()
             }
-            drawHeadSwapped(c) { drawBgDecals(c, front = true) }
+            drawBgDecals(c, front = true)
             drawEditHighlight(c)
             drawDecalSelection(c)
             drawPageIndicator(c, w)
@@ -825,7 +827,12 @@ class CatKeyboardView(
     }
 
     /** 鍵盤背景圖鋪的範圍：上方列（選字列）下面的整塊 */
-    fun keyboardImageFrame(): RectF = RectF(0f, if (topBarClear) 0f else topH, width.toFloat(), kbH)
+    /**
+     * 鍵盤背景圖鋪的範圍：
+     * - 上方列透明時鋪滿整個鍵盤（照「上方列在最上面」的排法，畫的時候圖最上面那條跟著上方列搬，見 drawHeadSwapped）
+     * - 不然只鋪按鍵區（上方列下面）。快捷列在最上面、不算在裡面：開不開快捷列，背景圖的大小都一樣（有畫框的圖，框也剛好圍住按鍵）
+     */
+    fun keyboardImageFrame(): RectF = RectF(0f, if (topBarClear) 0f else headH, width.toFloat(), kbH)
 
     // ---------- 上方列（中／En、選字列、符號分類列）的顏色 ----------
 
@@ -998,7 +1005,7 @@ class CatKeyboardView(
 
     /**
      * 把圖案放到現在的鍵盤上：
-     * - 背景圖案的上下：照「分區」（最上面那一條高度固定、下面的按鍵區跟著按鍵高度變）
+     * - 背景圖案的上下：照「分區」（上方列那一條高度固定、下面的按鍵區跟著按鍵高度變）
      * - 左右（背景和按鍵上的圖案都是）：照「靠邊」（靠左的貼著左邊、中間的在正中間、靠右的貼著右邊）
      * 沒記分區、靠邊的（舊的記法）照原本的 y、size、x。鍵盤還沒量好、那顆鍵不在這一頁時先不動。
      */
@@ -1010,9 +1017,10 @@ class CatKeyboardView(
             val k = h - t
             if (h > 0f && k > 0f) {
                 d = if (d.band == 1 || d.band == 3) {
-                    // 最上面那一條：從鍵盤最上緣算（快捷列開關都不會動）。y 是相對 bgRect（快捷列下面）的，所以扣掉 bgRect.top
-                    val byAbs = if (d.band == 3) d.by else legacyTopBy(d.by)
-                    d.copy(y = (byAbs * t - bgRect.top) / h, size = (d.bs * t / h).coerceAtLeast(0.01f))
+                    // 上方列那一條：by 是從上方列上緣算的（快捷列在上面時，上方列往下一條）。y 是相對 bgRect 的，所以扣掉 bgRect.top
+                    // 貼在快捷列那條的（by 是負的）：快捷列關掉時沒有那條了，放到上方列的上緣
+                    val byAbs = (if (d.band == 3) d.by else legacyTopBy(d.by)).let { if (barTop == 0f) it.coerceAtLeast(0f) else it }
+                    d.copy(y = (byAbs * t + barTop - bgRect.top) / h, size = (d.bs * t / h).coerceAtLeast(0.01f))
                 } else d.copy(y = (t + d.by * k) / h, size = (d.bs * k / h).coerceAtLeast(0.01f))
             }
         }
@@ -1041,10 +1049,10 @@ class CatKeyboardView(
             val k = h - t
             if (k > 0f) {
                 val cy = d.y * h
-                // 圖案中心在鍵盤最上緣算起的位置：在最上面那一條（中／En、選字）裡＝跟著那一條（band 3）；
-                // 不然跟著按鍵區（band 2；在快捷列那一排的也算，快捷列關掉時跟按鍵一起往上）
+                // 圖案中心在鍵盤最上緣算起的位置：在上方列（中／En、選字）以上＝跟著上方列（band 3，快捷列那條也算）；
+                // 不然跟著按鍵區（band 2）
                 val cyAbs = cy + r.top
-                d = if (cyAbs < t) d.copy(band = 3, by = cyAbs / t, bs = d.size * h / t)
+                d = if (cyAbs < barTop + t) d.copy(band = 3, by = (cyAbs - barTop) / t, bs = d.size * h / t)
                 else d.copy(band = 2, by = (cy - t) / k, bs = d.size * h / k)
             }
         }
@@ -1653,15 +1661,13 @@ class CatKeyboardView(
         }
     private val quickH get() = if (quickItems.isEmpty()) 0f else QUICK_DP * dp
 
-    // ---------- 快捷符號列放在選字列上面（設定） ----------
-    // 平常：上方列（中／En、選字）→ 快捷列 → 按鍵。對調：快捷列 → 上方列 → 按鍵（選字貼著按鍵）。
-    // 上方列、快捷列各自的東西照原本的座標畫，畫的時候再挪到對調後的位置。
+    // ---------- 快捷符號列在選字列上面 ----------
+    // 由上往下：快捷列 → 上方列（中／En、選字）→ 按鍵。選字貼著按鍵，快捷列離按鍵遠一點比較不會誤觸。
+    // 主題（背景、上方列底色、背景圖）是照「上方列在最上面」畫的，畫的時候再分段搬到新位置（drawHeadSwapped）；
+    // 貼的圖案直接照新位置放（placeDecal），主題工作室拖拉、點選才對得上。
 
-    /** 照設定對調（主題工作室關掉：在工作室裡一律用平常的排法，拖圖案、點選位置才對得上） */
-    var followQuickPosition = true
-        set(v) { field = v; requestLayout(); invalidate() }
-    private var quickOnTopPref = prefs.quickOnTop
-    private val swapHead get() = followQuickPosition && quickOnTopPref && quickH > 0f
+    /** 有快捷列時，上方列和快捷列對調 */
+    private val swapHead get() = quickH > 0f
     /** 上方列的上緣 */
     private val barTop get() = if (swapHead) quickH else 0f
     /** 快捷列的上緣 */
@@ -1674,15 +1680,11 @@ class CatKeyboardView(
         y < quickH -> 1
         y < headH -> 0
         else -> 2
-    } else when {
-        y < topH -> 0
-        y < headH && quickH > 0f -> 1
-        else -> 2
-    }
+    } else if (y < topH) 0 else 2
 
     /**
-     * 背景類的東西（主題背景、上方列底色、鍵盤背景圖、背景圖案）：照平常的位置畫，
-     * 對調時分三段貼：按鍵區不動、原本 0～topH 那條（上方列）往下挪、原本快捷列那條挪到最上面。
+     * 主題的背景類（主題背景、上方列底色、鍵盤背景圖）：照「上方列在最上面」的位置畫，
+     * 有快捷列時分三段貼：按鍵區不動、原本 0～topH 那條（上方列）往下挪、原本快捷列那條挪到最上面。
      */
     private inline fun drawHeadSwapped(c: Canvas, draw: () -> Unit) {
         if (!swapHead) { draw(); return }

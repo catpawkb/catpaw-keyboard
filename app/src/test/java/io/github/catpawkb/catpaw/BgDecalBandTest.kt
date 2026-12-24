@@ -122,7 +122,10 @@ class BgDecalBandTest {
         Decals.save(p, emptyList())
     }
 
-    /** 開關快捷列：最上面那一條的圖案不動，按鍵區的圖案跟著按鍵上下移 */
+    /**
+     * 開關快捷列（快捷列在最上面）：上方列的圖案跟著上方列（開著時往下一條），按鍵區的圖案跟著按鍵；
+     * 貼在快捷列那條的，快捷列關掉時放到上方列的上緣
+     */
     @Test fun quickBarToggleKeepsTopStrip() {
         val p = Prefs(ctx)
         fun kb(quick: Boolean): CatKeyboardView {
@@ -132,7 +135,8 @@ class BgDecalBandTest {
             v.layout(0, 0, v.measuredWidth, v.measuredHeight)
             return v
         }
-        // 在快捷列開著的鍵盤上設計：眼鏡放在最上面那一條正中間（20dp），葉子放在第一排按鍵上
+        val quickH = 40 * dp
+        // 在快捷列開著的鍵盤上設計：眼鏡放在上方列正中間（快捷列下面 20dp），葉子放在第一排按鍵上，星星放在快捷列那條
         val on = kb(true)
         val bg = Decal.bgFor("")
         fun absY(v: CatKeyboardView, d: Decal): Float {
@@ -141,20 +145,25 @@ class BgDecalBandTest {
             return r.top + placed.y * r.height()
         }
         val rOn = CatKeyboardView::class.java.getDeclaredMethod("getBgRect").apply { isAccessible = true }.invoke(on) as android.graphics.RectF
-        val glassesY = 20 * dp
+        val glassesY = quickH + 20 * dp
         val firstRowY = on.keyRectOf(Layouts.ZHUYIN[0][0])!!.centerY()
         val glasses = on.encodeDecal(Decal("g", bg, Decal.SHAPE + "star", x = 0.5f, y = (glassesY - rOn.top) / rOn.height(), size = 0.05f))
         val leaf = on.encodeDecal(Decal("l", bg, Decal.SHAPE + "flower", x = 0.5f, y = (firstRowY - rOn.top) / rOn.height(), size = 0.05f))
+        val star = on.encodeDecal(Decal("s", bg, Decal.SHAPE + "star", x = 0.5f, y = (20 * dp - rOn.top) / rOn.height(), size = 0.05f))
         assertEquals(3, glasses.band)
+        assertEquals(0.5f, glasses.by, 0.01f)
         assertEquals(2, leaf.band)
-        // 快捷列關掉：眼鏡還在最上面那一條；葉子跟著第一排按鍵往上
+        assertEquals(3, star.band)
+        assertEquals("快捷列開著：存了再放回去，位置不變", glassesY, absY(on, glasses), 1f)
+        assertEquals(20 * dp, absY(on, star), 1f)
+        // 快捷列關掉：上方列到最上面，眼鏡跟著上去；葉子跟著第一排按鍵往上；星星放到上方列的上緣
         val off = kb(false)
-        assertEquals("眼鏡不動", glassesY, absY(off, glasses), 1f)
+        assertEquals("眼鏡跟著上方列", 20 * dp, absY(off, glasses), 1f)
         assertEquals("葉子跟著按鍵", off.keyRectOf(Layouts.ZHUYIN[0][0])!!.centerY(), absY(off, leaf), 1f)
-        assertEquals("快捷列開著也一樣", glassesY, absY(on, glasses), 1f)
-        // 舊版存的（band 1，快捷列開著時存：從快捷列下面算，所以是負的）：開關都在原本的地方
-        val legacy = glasses.copy(band = 1, by = (glassesY - 40 * dp) / (40 * dp))
+        assertEquals("星星不會跑到鍵盤外面", 0f, absY(off, star), 1f)
+        // 舊版存的（band 1：從上方列下面算，所以是負的）：一樣跟著上方列
+        val legacy = glasses.copy(band = 1, by = (20 * dp - 40 * dp) / (40 * dp))
         assertEquals(glassesY, absY(on, legacy), 1f)
-        assertEquals(glassesY, absY(off, legacy), 1f)
+        assertEquals(20 * dp, absY(off, legacy), 1f)
     }
 }

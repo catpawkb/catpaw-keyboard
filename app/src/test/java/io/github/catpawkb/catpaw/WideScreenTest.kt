@@ -64,8 +64,8 @@ class WideScreenTest {
         assertEquals(portrait.keySizeOf(Layouts.ZHUYIN[1][0])!!.first, kv.keySizeOf(Layouts.ZHUYIN[1][0])!!.first, 1f)
         assertEquals(portrait.keySizeOf(Layouts.ZHUYIN[1][0])!!.second, kv.keySizeOf(Layouts.ZHUYIN[1][0])!!.second, 0.01f)
         val pad = (2340 - cw) / 2
-        // 點按鍵區裡的「中」：有反應
-        val topY = kv.floatH + 20 * dp
+        // 點按鍵區裡的「中」：有反應（快捷列在最上面，「中」在它下面那條）
+        val topY = kv.floatH + 40 * dp + 20 * dp
         tap(kv, pad + cw * 0.1f, topY)
         assertEquals(listOf("中"), log)
         // 點兩邊空白的地方：沒反應（不會變成「中」、不會收鍵盤）
@@ -75,7 +75,7 @@ class WideScreenTest {
         tap(kv, pad / 2, kv.measuredHeight * 0.6f)
         assertEquals(emptyList<String>(), log)
         // 快捷列第一顆：在按鍵區的左邊
-        tap(kv, pad + cw * 0.1f, kv.floatH + 40 * dp + 20 * dp)
+        tap(kv, pad + cw * 0.1f, kv.floatH + 20 * dp)
         assertEquals(listOf("quick ，"), log)
         val bmp = Bitmap.createBitmap(2340, kv.measuredHeight, Bitmap.Config.ARGB_8888)
         kv.draw(Canvas(bmp))

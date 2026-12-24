@@ -133,6 +133,7 @@ class ImageStretchTest {
         kv.layout(0, 0, kv.measuredWidth, kv.measuredHeight)
         val b2 = Bitmap.createBitmap(kv.measuredWidth, kv.measuredHeight, Bitmap.Config.ARGB_8888)
         kv.draw(Canvas(b2))
+        File("build/renders/stretch-keyboard-quickbar.png").outputStream().use { b2.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val fr2 = kv.keyboardImageFrame()
         val mid2 = (top + fr2.top + fr2.height() * 0.5f).toInt()
         val cx = 540
@@ -140,7 +141,6 @@ class ImageStretchTest {
         assertTrue("右邊有金框", (1049..1079).any { isGold(b2.getPixel(it, mid2)) })
         assertTrue("上面有金框", ((top + fr2.top).toInt()..(top + fr2.top + 30).toInt()).any { isGold(b2.getPixel(cx, it)) })
         assertTrue("下面有金框", ((top + fr2.bottom - 30).toInt() until (top + fr2.bottom).toInt()).any { isGold(b2.getPixel(cx, it)) })
-        File("build/renders/stretch-keyboard-quickbar.png").outputStream().use { b2.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** 裁切畫面：拉寬、拉高分開兩條，可以只拉一邊，也可以兩邊都拉 */

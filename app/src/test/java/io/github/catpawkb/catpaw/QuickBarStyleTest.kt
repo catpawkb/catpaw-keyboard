@@ -10,6 +10,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -60,7 +61,7 @@ class QuickBarStyleTest {
         val b = Bitmap.createBitmap(kv.measuredWidth, kv.measuredHeight, Bitmap.Config.ARGB_8888)
         kv.draw(Canvas(b))
         save(b, "quickbar-colors")
-        val top = (kv.floatH + 40 * 2.625f).toInt()
+        val top = kv.floatH.toInt() // 快捷列在最上面
         val n = p.quickList().size
         val w = 1080 / n
         // 按鈕中間偏下（避開字）是粉紅色；兩顆按鈕中間的空隙是整列的淡粉色
@@ -69,15 +70,19 @@ class QuickBarStyleTest {
         assertEquals(style.strip, b.getPixel(w, top + (40 * 2.625f / 2).toInt()))
     }
 
-    /** 有鍵盤背景圖：快捷列沒設底色＝看得到背景圖；設了底色＝整列塗那個顏色（蓋住背景圖） */
+    /**
+     * 有鍵盤背景圖（只鋪按鍵區的那種）：快捷列在最上面、不在背景圖上。
+     * 沒設底色＝露出主題原本的背景（跟沒有背景圖時一樣）；設了底色＝整列塗那個顏色
+     */
     @Test fun stripOverBackgroundImage() {
         val p = Prefs(ctx)
         p.quickBar = true
         val parchment = Color.parseColor("#F2C48E")
         val img = Decals.storeBitmap(ctx, Bitmap.createBitmap(200, 120, Bitmap.Config.ARGB_8888).apply { eraseColor(parchment) })
         val bg = KeyStyle(bgImage = ImageFill(img))
-        fun gap(strip: Int?): Int {
-            KeyStyles.save(p, KeyStyles(quick = strip?.let { QuickBarStyle(strip = it) }).with(KeyStyles.KEYBOARD, bg))
+        fun gap(strip: Int?, withImage: Boolean = true): Int {
+            val ks = KeyStyles(quick = strip?.let { QuickBarStyle(strip = it) })
+            KeyStyles.save(p, if (withImage) ks.with(KeyStyles.KEYBOARD, bg) else ks)
             val kv = CatKeyboardView(ctx, p, Haptics(ctx))
             kv.quickItems = p.quickList()
             kv.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
@@ -85,10 +90,12 @@ class QuickBarStyleTest {
             val b = Bitmap.createBitmap(kv.measuredWidth, kv.measuredHeight, Bitmap.Config.ARGB_8888)
             kv.draw(Canvas(b))
             save(b, "quickbar-over-image-" + (if (strip == null) "none" else "dark"))
-            val top = (kv.floatH + 40 * 2.625f).toInt()
+            val top = kv.floatH.toInt() // 快捷列在最上面
             return b.getPixel(1080 / p.quickList().size, top + (40 * 2.625f / 2).toInt())
         }
-        assertEquals("沒設底色：看得到背景圖", parchment, gap(null))
+        val plain = gap(null, withImage = false)
+        assertNotEquals(parchment, plain)
+        assertEquals("沒設底色：露出主題原本的背景（背景圖只鋪按鍵區）", plain, gap(null))
         val dark = Color.parseColor("#23262E")
         assertEquals("設了底色：蓋住背景圖", dark, gap(dark))
     }
@@ -156,7 +163,7 @@ class QuickBarStyleTest {
         val dp = 2.625f
         val n = p.quickList().size
         val w = 1080f / n
-        val top = kv.floatH + 40 * dp + 3 * dp // 上方列下面、按鈕框開始
+        val top = kv.floatH + 3 * dp // 快捷列在最上面：按鈕框從上緣往下 3dp 開始
         val boxTop = top + 4 * dp
         fun hasLine(y: Float): Boolean {
             for (x in (w * 0.35f).toInt()..(w * 0.65f).toInt()) {
