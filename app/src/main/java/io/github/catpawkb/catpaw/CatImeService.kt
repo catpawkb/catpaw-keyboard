@@ -542,6 +542,18 @@ class CatImeService : InputMethodService(), CatKeyboardView.Listener,
         refresh()
     }
 
+    /** 把正在組的字（按空白會送出的那個）包進一組符號送出，游標停在後面的符號後面，可以接著打 */
+    private fun wrapComposing(ic: android.view.inputmethod.InputConnection, open: String, close: String) {
+        val e = engine
+        val text = if (e != null && !e.isEmpty) conv(e.commitAll()) else pending.toString().also { pending.setLength(0) }
+        candidates = emptyList()
+        associated = emptyList()
+        ic.beginBatchEdit()
+        ic.commitText(open + text + close, 1)
+        ic.endBatchEdit()
+        refresh()
+    }
+
     private fun showAssociated(committed: String) {
         val last = committed.lastOrNull()
         associated = if (last != null) dict?.associated(last) ?: emptyList() else emptyList()
@@ -985,6 +997,11 @@ class CatImeService : InputMethodService(), CatKeyboardView.Listener,
     private fun quickItem(item: String) {
         val ic = currentInputConnection ?: return
         justPicked = false
+        // 選字中按成對的符號（像『』）：把預設的字（按空白會送出的那個）直接包進去，變成『比如』
+        if (isComposing && item !in QUICK_MOVES) {
+            val (open, close) = splitQuick(item)
+            if (close.isNotEmpty()) { wrapComposing(ic, open, close); return }
+        }
         if (isComposing) commitComposingAll()
         if (associated.isNotEmpty()) { associated = emptyList(); refresh() }
         when (item) {
@@ -1090,6 +1107,9 @@ class CatImeService : InputMethodService(), CatKeyboardView.Listener,
     }
 
     companion object {
+        /** 快捷列上移動游標的按鈕（不是成對的符號，選字中按了不用包字） */
+        val QUICK_MOVES = setOf("⇤", "⇥", "◀", "▶")
+
         /** 舊版（系統還會幫鍵盤畫導覽列時）在三星手機上量到的導覽列顏色 */
         const val NAV_LIGHT = 0xFFF1F1F3.toInt()
         const val NAV_DARK = 0xFF000000.toInt()
