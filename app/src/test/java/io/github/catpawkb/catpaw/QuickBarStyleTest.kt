@@ -142,6 +142,36 @@ class QuickBarStyleTest {
         assertNull(KeyStyles.load(Prefs(ctx, ThemeStore.WORK)).quick)
     }
 
+    /**
+     * 鋪滿整個鍵盤的背景圖（上方列透明）：開快捷列時照原樣由上往下一整張，不拆開。
+     * 圖最上面那條（例如花邊）在快捷列後面，不會被搬到選字列那邊（使用者的「粉色貓爪」就是這樣設計的）
+     */
+    @Test fun fullBleedImageStaysInOnePiece() {
+        val p = Prefs(ctx)
+        p.quickBar = true
+        val red = Color.parseColor("#E04050")
+        val green = Color.parseColor("#40A060")
+        // 很寬的圖：只會裁掉左右，上下整張都在；最上面 10% 是紅的
+        val bmp = Bitmap.createBitmap(1000, 100, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(green)
+            for (y in 0 until 10) for (x in 0 until 1000) setPixel(x, y, red)
+        }
+        val img = Decals.storeBitmap(ctx, bmp)
+        KeyStyles.save(p, KeyStyles(topBar = TopBarStyle(bg = Color.TRANSPARENT)).with(KeyStyles.KEYBOARD, KeyStyle(bgImage = ImageFill(img))))
+        val kv = CatKeyboardView(ctx, p, Haptics(ctx))
+        kv.quickItems = p.quickList()
+        kv.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+        kv.layout(0, 0, kv.measuredWidth, kv.measuredHeight)
+        assertEquals("鋪滿整個鍵盤", 0f, kv.keyboardImageFrame().top)
+        val b = Bitmap.createBitmap(kv.measuredWidth, kv.measuredHeight, Bitmap.Config.ARGB_8888)
+        kv.draw(Canvas(b))
+        save(b, "quickbar-full-bleed-image")
+        val d = 2.625f
+        val gapX = 1080 / p.quickList().size // 兩顆快捷鈕中間的縫
+        assertEquals("最上面（快捷列後面）是圖最上面的紅色", red, b.getPixel(gapX, (kv.floatH + 2 * d).toInt()))
+        assertEquals("選字列那條是圖下面的綠色（沒有被換位置）", green, b.getPixel(540, (kv.floatH + 40 * d + 38 * d).toInt()))
+    }
+
     @Test fun stitchBorderOnQuickBar() {
         val st = style.copy(bg = Color.parseColor("#FF8FB1"), border = Color.parseColor("#FFF6E8"), radius = 0.4f,
             borderStyle = "stitch", borderWidth = 2f, borderInset = 4f)

@@ -520,12 +520,8 @@ class CatKeyboardView(
             c.drawRect(0f, kbH, w, kbH + navInset, navPaint)
         }
         drawHeadSwapped(c) { drawTopBarBg(c, w) }
-        keyStyles.keyboardImageFor(pageScope)?.let { f ->
-            // 鋪滿整個鍵盤（上方列透明）的背景圖：圖最上面那條是照上方列設計的（例如花邊、上方列的裝飾），
-            // 跟著上方列分段搬；只鋪按鍵區的直接畫在按鍵區
-            val draw = { ImageFill.draw(c, f, keyboardImageFrame(), null, fillBitmap(f.img), fillAnim(f)) }
-            if (topBarClear) drawHeadSwapped(c) { draw() } else draw()
-        }
+        // 背景圖照原樣鋪（鋪滿整個鍵盤的，由上往下一整張，不拆開；只鋪按鍵區的鋪在上方列下面）
+        keyStyles.keyboardImageFor(pageScope)?.let { ImageFill.draw(c, it, keyboardImageFrame(), null, fillBitmap(it.img), fillAnim(it)) }
         // 背景、背景圖鋪滿整個寬；其他（上方列的字、快捷列、按鍵、圖案）畫在中間的按鍵區
         c.save()
         c.translate(sidePad, 0f)
@@ -829,7 +825,7 @@ class CatKeyboardView(
     /** 鍵盤背景圖鋪的範圍：上方列（選字列）下面的整塊 */
     /**
      * 鍵盤背景圖鋪的範圍：
-     * - 上方列透明時鋪滿整個鍵盤（照「上方列在最上面」的排法，畫的時候圖最上面那條跟著上方列搬，見 drawHeadSwapped）
+     * - 上方列透明時鋪滿整個鍵盤，由上往下照原樣一整張（開快捷列時，圖最上面那條在快捷列後面）
      * - 不然只鋪按鍵區（上方列下面）。快捷列在最上面、不算在裡面：開不開快捷列，背景圖的大小都一樣（有畫框的圖，框也剛好圍住按鍵）
      */
     fun keyboardImageFrame(): RectF = RectF(0f, if (topBarClear) 0f else headH, width.toFloat(), kbH)
@@ -1683,7 +1679,7 @@ class CatKeyboardView(
     } else if (y < topH) 0 else 2
 
     /**
-     * 主題的背景類（主題背景、上方列底色、鍵盤背景圖）：照「上方列在最上面」的位置畫，
+     * 主題的背景類（主題背景、上方列底色）：照「上方列在最上面」的位置畫，
      * 有快捷列時分三段貼：按鍵區不動、原本 0～topH 那條（上方列）往下挪、原本快捷列那條挪到最上面。
      */
     private inline fun drawHeadSwapped(c: Canvas, draw: () -> Unit) {

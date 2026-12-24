@@ -16,7 +16,7 @@ android {
         // CI 每次建置的編號都會往上加，手機才能直接「更新」而不用先解除安裝
         // 正式版（release.yml）用 CATPAW_VERSION_CODE，每次上傳 Google Play 都要比上一次大
         versionCode = (System.getenv("CATPAW_VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER"))?.toIntOrNull() ?: 1
-        versionName = "0.77.0"
+        versionName = "0.77.1"
     }
 
     signingConfigs {
