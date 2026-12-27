@@ -30,7 +30,7 @@ class PanelQuickBarTest {
     private val d = 2.625f
     private val floatH = 34 * d
     private val topH = 40 * d
-    private val quickH = 40 * d
+    private val quickH = kotlin.math.round(49 * d) // 快捷列按鈕 40dp＋下面的縫 9dp（約 1.5mm），對齊整數像素
     private val quick = mutableListOf<String>()
     private val picked = mutableListOf<Int>()
 
@@ -87,6 +87,10 @@ class PanelQuickBarTest {
         assertEquals(listOf("「」"), quick)
         tap(v, 40 * d, quickH + topH / 2) // 下面那條：第一個候選字
         assertEquals(listOf(0), picked)
+        // 快捷列按鈕下面的縫（約 1.5mm）：算選字列，不會打出符號
+        tap(v, 40 * d, 44 * d)
+        assertEquals(listOf(0, 0), picked)
+        assertEquals(listOf("「」"), quick)
     }
 
     @Test fun expandedPanelKeepsQuickBarOnTop() {

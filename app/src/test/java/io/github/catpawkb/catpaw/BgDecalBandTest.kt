@@ -135,7 +135,7 @@ class BgDecalBandTest {
             v.layout(0, 0, v.measuredWidth, v.measuredHeight)
             return v
         }
-        val quickH = 40 * dp
+        val quickH = 49 * dp // 快捷列按鈕 40dp＋下面的縫 9dp
         // 在快捷列開著的鍵盤上設計：眼鏡放在上方列正中間（快捷列下面 20dp），葉子放在第一排按鍵上，星星放在快捷列那條
         val on = kb(true)
         val bg = Decal.bgFor("")

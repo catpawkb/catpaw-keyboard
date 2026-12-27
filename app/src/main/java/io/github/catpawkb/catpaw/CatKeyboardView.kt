@@ -1484,7 +1484,7 @@ class CatKeyboardView(
 
     private fun drawEditHighlight(c: Canvas) {
         if (editTopBar || (editQuickBar && quickH > 0f)) {
-            val r = (if (editTopBar) RectF(0f, barTop, cw, barTop + topH) else RectF(0f, quickTop, cw, quickTop + quickH)).apply { inset(2f * dp, 2f * dp) }
+            val r = (if (editTopBar) RectF(0f, barTop, cw, barTop + topH) else RectF(0f, quickTop, cw, quickTop + quickBtnH)).apply { inset(2f * dp, 2f * dp) }
             editPaint.color = android.graphics.Color.WHITE
             editPaint.pathEffect = null
             editPaint.strokeWidth = 4.5f * dp
@@ -1651,6 +1651,11 @@ class CatKeyboardView(
     /** 上方列（中／En、選字列）、快捷符號列的高度（dp） */
     private val TOP_DP = 40f
     private val QUICK_DP = 40f
+    /**
+     * 快捷列和選字列中間的縫（約 1.5mm）：想點候選字、手指偏上一點時，不會打到快捷列的符號。
+     * 縫算選字列的範圍（選字比按快捷列常用很多）
+     */
+    private val QUICK_GAP_DP = 9f
 
     // ---------- 快捷符號列 ----------
     /** 快捷符號列的內容（空的＝不顯示這一排） */
@@ -1663,7 +1668,10 @@ class CatKeyboardView(
                 invalidate()
             }
         }
-    private val quickH get() = if (quickItems.isEmpty()) 0f else QUICK_DP * dp
+    /** 快捷列那一條（按鈕＋下面的縫）的高度；沒有快捷列是 0 */
+    private val quickH get() = if (quickItems.isEmpty()) 0f else kotlin.math.round((QUICK_DP + QUICK_GAP_DP) * dp) // 對齊整數像素：下面的按鍵才不會糊
+    /** 快捷列按鈕那一排的高度 */
+    private val quickBtnH get() = if (quickItems.isEmpty()) 0f else QUICK_DP * dp
 
     // ---------- 快捷符號列在選字列上面 ----------
     // 由上往下：快捷列 → 上方列（中／En、選字）→ 按鍵。選字貼著按鍵，快捷列離按鍵遠一點比較不會誤觸。
@@ -1681,7 +1689,7 @@ class CatKeyboardView(
 
     /** 按在哪一條：0 上方列、1 快捷列、2 按鍵（含展開面板） */
     private fun zoneOf(y: Float): Int = if (swapHead) when {
-        y < quickH -> 1
+        y < quickBtnH -> 1 // 按鈕下面的縫算選字列
         y < headH -> 0
         else -> 2
     } else if (y < topH) 0 else 2
@@ -1701,7 +1709,7 @@ class CatKeyboardView(
 
     private fun quickRect(i: Int): RectF {
         val w = cw / quickItems.size.coerceAtLeast(1)
-        return RectF(w * i, quickTop + 3 * dp, w * (i + 1), quickTop + quickH - 1 * dp)
+        return RectF(w * i, quickTop + 3 * dp, w * (i + 1), quickTop + quickBtnH - 1 * dp)
     }
 
     /** 顯示用：把游標位置的 | 拿掉 */
@@ -1729,11 +1737,11 @@ class CatKeyboardView(
                 if (pressed) c.drawRect(box, pressShadeAtop)
                 c.restore()
                 val main = qs.text ?: native?.text ?: theme.text
-                theme.drawKeyContent(c, r, k, k.label, 0, quickH * 1.6f, main, main, null)
+                theme.drawKeyContent(c, r, k, k.label, 0, quickBtnH * 1.6f, main, main, null)
                 return@forEachIndexed
             }
             if (qs == null || native == null) {
-                theme.drawKey(c, r, k, k.label, pressed, 0, quickH * 1.6f)
+                theme.drawKey(c, r, k, k.label, pressed, 0, quickBtnH * 1.6f)
                 return@forEachIndexed
             }
             // 按鈕底：改了形狀就自己畫，不然照主題原本的功能鍵
@@ -1745,10 +1753,10 @@ class CatKeyboardView(
                 (qs.border ?: native.border.takeIf { native.hasBorder })?.takeIf { android.graphics.Color.alpha(it) > 0 }
                     ?.let { theme.drawStyledBorder(c, r, st.copy(border = it)) }
             } else {
-                theme.drawKey(c, r, k.copy(label = ""), "", pressed, 0, quickH * 1.6f)
+                theme.drawKey(c, r, k.copy(label = ""), "", pressed, 0, quickBtnH * 1.6f)
             }
             val main = qs.text ?: native.text
-            theme.drawKeyContent(c, r, k, k.label, 0, quickH * 1.6f, main, main, body?.takeIf { android.graphics.Color.alpha(it) > 0 })
+            theme.drawKeyContent(c, r, k, k.label, 0, quickBtnH * 1.6f, main, main, body?.takeIf { android.graphics.Color.alpha(it) > 0 })
         }
     }
 
