@@ -116,9 +116,9 @@ function parts(t,list,ox,oy,sc){ let h="";
     h+=`<div class="particle" style="left:${x}px;top:${y}px;opacity:${op};transform:scale(${s}) rotate(${p.rot*a}deg)">${SHAPE[p.kind]}</div>`; }
   return h; }
 
-// 鍵位（1080 寬的鍵盤圖；粉色貓爪有快捷列，按鍵往下 105）
+// 鍵位（1080 寬的鍵盤圖；沒有快捷列的版本。開了快捷列的再往下 129）
 const ROWS=["ㄅㄉˇˋㄓˊ˙ㄚㄞㄢ","ㄆㄊㄍㄐㄔㄗㄧㄛㄟㄣ","ㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ","ㄈㄌㄏㄒㄖㄙㄩㄝㄡㄥ"];
-const ROWY=[176,294,410,528,646];   // 沒有快捷列的鍵盤圖；有快捷列的再往下 105
+const ROWY=[176,294,410,528,646];   // 沒有快捷列的鍵盤圖；有快捷列的再往下 129（按鈕＋縫）
 function keyXY(ch,qoff=0){ for(let r=0;r<4;r++){const c=[...ROWS[r]].indexOf(ch); if(c>=0) return [56+108*c, ROWY[r]+qoff];} return [540,400]; }
 
 // 背景
@@ -258,7 +258,7 @@ function quickScene(t){
   const blink=`<span class="caret" style="opacity:${Math.sin(t*9)>-0.3?1:0.15}"></span>`;
   // 鍵盤：打開前沒有快捷列；打開時快捷列從上方列後面長出來（按鍵不動）
   const TO=T0+0.9, open=clamp((t-TO)/0.5);
-  const qkb=t>=TO, top=kbTop(qkb?842:737);
+  const qkb=t>=TO, top=kbTop(qkb?866:737);   // 開了快捷列：多 129px（按鈕 105＋下面的縫 24）
   if(ph===0){
     field=`今天要去${blink}`;
   } else if(ph===1){
@@ -284,7 +284,7 @@ function quickScene(t){
     if(t<TW) field=`${typed?`<span class="comp">${typed}</span>`:""}${blink}`;
     else field=`${BR("『",back((t-TW)/0.4))}比如${BR("』",back((t-TW)/0.4))}${blink}`;
     field=`<span style="opacity:${fin}">${field}</span>`;
-    for(const [c,tt] of TAPS3){ const [x,y]=keyXY(c,105); fx+=ring(x*S, top+y*S, t-tt, 0.15); }
+    for(const [c,tt] of TAPS3){ const [x,y]=keyXY(c,129); fx+=ring(x*S, top+y*S, t-tt, 0.15); }
     fx+=tapQuick(t,TT,top,QK_KEY2)+sparkle(t,TW,[[48,-1],[48+3*62,1]]);
     if(t>=TC&&t<TW){ $("kbwrap").innerHTML=`<div class="kb" style="top:${top}px"><img src="assets/kb/pink-bi-q.webp"></div>`; }
   }
@@ -295,7 +295,7 @@ function quickScene(t){
   $("field").innerHTML=field; $("fx").innerHTML=fx;
   const choosing3=ph===3&&t>=[T3+0.45+2*0.42+0.3][0]&&t<T3+0.45+2*0.42+0.3+QK3_TAP+0.3;
   if(!choosing3) $("kbwrap").innerHTML=qkb
-    ? `<div class="kb" style="top:${top}px"><img src="assets/kb/pink-zhuyin-q.webp" style="clip-path:inset(${(1-ease(open))*105*S}px 0 0 0)"></div>`
+    ? `<div class="kb" style="top:${top}px"><img src="assets/kb/pink-zhuyin-q.webp" style="clip-path:inset(${(1-ease(open))*129*S}px 0 0 0)"></div>`
     : `<div class="kb" style="top:${top}px"><img src="assets/kb/pink-zhuyin.webp"></div>`;
 }
 
