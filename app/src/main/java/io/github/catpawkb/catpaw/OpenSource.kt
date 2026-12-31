@@ -3,7 +3,7 @@ package io.github.catpawkb.catpaw
 import android.content.Context
 
 /**
- * 鍵盤裡用到的開放原始碼和字體。
+ * 鍵盤裡用到的開放原始碼：程式函式庫、資料（詞庫、對照表、表情符號）和字體。
  * 授權全文放在 repo 的 third_party/，打包時會整個複製到 App 的 assets/licenses/（見 app/build.gradle.kts）。
  * 這些授權都要求「散布時附上版權聲明和授權全文」，所以設定裡有一頁可以看。
  */
@@ -67,6 +67,19 @@ object OpenSource {
             "Copyright 2022-2026 The LXGW WenKai Project Authors",
             "https://github.com/lxgw/LxgwWenkaiTC",
             listOf("fonts/LXGWWenKaiTC-OFL.txt"),
+        ),
+        // 程式函式庫：打包進 App 的只有這兩個（./gradlew :app:dependencies --configuration releaseRuntimeClasspath）
+        Entry(
+            "Kotlin 標準函式庫（kotlin-stdlib 2.1.21）", "程式語言的基本功能（貓爪鍵盤的程式是用 Kotlin 寫的）", "Apache License 2.0",
+            "Copyright 2010-2024 JetBrains s.r.o and respective authors and developers",
+            "https://github.com/JetBrains/kotlin",
+            listOf("kotlin/LICENSE.txt", "kotlin/NOTICE.txt"),
+        ),
+        Entry(
+            "JetBrains Java Annotations 13.0", "Kotlin 標準函式庫附帶的程式標註", "Apache License 2.0",
+            "Copyright 2000-2013 JetBrains s.r.o.；部分檔案 Copyright 2006 Sascha Weinreuter",
+            "https://github.com/JetBrains/java-annotations",
+            listOf("kotlin/LICENSE.txt"),
         ),
     )
 

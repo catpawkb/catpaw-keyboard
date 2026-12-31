@@ -54,6 +54,20 @@ class LicensesPageTest {
     }
 
 
+    /**
+     * 打包進 App 的函式庫都要列在授權頁。現在只有 Kotlin 標準函式庫（＋它附帶的 annotations），
+     * 沒有 implementation(...) 之類的依賴；以後加了，這裡會提醒要在 OpenSource.kt 補授權。
+     */
+    @Test fun everyBundledLibraryIsListed() {
+        val gradle = File("build.gradle.kts").takeIf { it.exists() } ?: File("app/build.gradle.kts")
+        val deps = Regex("""^\s*(implementation|api|runtimeOnly|compileOnly)\(\s*"([^"]+)"""", RegexOption.MULTILINE)
+            .findAll(gradle.readText()).map { it.groupValues[2] }.toList()
+        assertEquals("新增了打包進 App 的函式庫：記得在 OpenSource.kt 和 third_party/ 補上授權", emptyList<String>(), deps)
+        val names = OpenSource.ENTRIES.map { it.name }
+        assertTrue(names.any { it.startsWith("Kotlin 標準函式庫") })
+        assertTrue(names.any { it.startsWith("JetBrains Java Annotations") })
+    }
+
     @Test fun settingsPage() {
         val a = Robolectric.buildActivity(SettingsActivity::class.java, Intent().putExtra("page", "licenses")).setup().get()
         val root = a.window.decorView

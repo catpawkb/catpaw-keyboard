@@ -265,7 +265,7 @@ class SettingsActivity : Activity() {
         PageInfo("layout", "📐 鍵盤大小與位置", "按鍵高度、最下面留空間、導覽列底色、平板和橫放", true, group = "版面"),
         PageInfo("tips", "💡 小提示", "打字的小技巧、桌面小工具", false, group = "其他"),
         PageInfo("privacy", "🔒 隱私權", "打的字只留在手機裡：存了什麼、怎麼刪", false, group = "其他"),
-        PageInfo("licenses", "📜 開放原始碼授權", "注音詞庫、繁簡對照表、表情符號、字體的授權", false, group = "其他"),
+        PageInfo("licenses", "📜 開放原始碼授權", "程式函式庫、注音詞庫、繁簡對照表、表情符號、字體的授權", false, group = "其他"),
         PageInfo("dev", "🛠 開發者區域", "閃退紀錄、版本資訊：幫忙測試、回報問題時用", false, group = "其他"),
         // 從「主題」頁跳進來，不列在首頁
         PageInfo("color", "🖌 自訂配色", "自己調鍵盤的 5 個顏色", true, parent = "look", listed = false),

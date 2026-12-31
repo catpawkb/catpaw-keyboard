@@ -45,6 +45,15 @@ App 名稱是「貓爪鍵盤」，只有在測試版的功能確認沒問題之�
 貓爪鍵盤沒有網路權限，打的字只留在手機裡。詳見 [隱私權政策](docs/privacy-policy.md)。
 上架用的商店資訊草稿在 [docs/store-listing.md](docs/store-listing.md)。
 
+## 程式函式庫
+
+App 的程式是自己寫的，沒有複製或改寫其他專案的程式碼。打包進 App 的函式庫只有 Kotlin 自己的
+（`./gradlew :app:dependencies --configuration releaseRuntimeClasspath`），沒有用 AndroidX：
+- [Kotlin 標準函式庫](https://github.com/JetBrains/kotlin) 2.1.21（Apache License 2.0）
+- [JetBrains Java Annotations](https://github.com/JetBrains/java-annotations) 13.0（Apache License 2.0，kotlin-stdlib 附帶）
+
+授權全文見 `third_party/kotlin/`。JUnit、Robolectric 只用在測試，不會打包進 App。
+
 ## 詞庫來源
 
 注音詞庫來自 [小麥注音 McBopomofo](https://github.com/openvanilla/McBopomofo)（MIT License），
