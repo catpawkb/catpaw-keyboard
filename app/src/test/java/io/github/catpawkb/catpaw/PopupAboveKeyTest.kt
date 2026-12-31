@@ -17,7 +17,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
-/** 長按選單整個浮在按鍵上面（像 Google 注音），手指不會擋到選項 */
+/** 長按選單整個浮在按鍵上面（常見的手機鍵盤做法），手指不會擋到選項 */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi")

@@ -93,7 +93,7 @@ class CatImeService : InputMethodService(), CatKeyboardView.Listener,
         loadDictionary()
     }
 
-    /** true = 注音直接打在輸入框（舊方式）；false = 像 Google 注音，放在鍵盤上方 */
+    /** true = 注音直接打在輸入框（舊方式）；false = 放在鍵盤上方的小框框（常見的手機注音鍵盤的做法） */
     private val inline get() = prefs.inlineComposing
 
     /**
@@ -1082,7 +1082,7 @@ class CatImeService : InputMethodService(), CatKeyboardView.Listener,
         if (page == Page.NUMPAD) return
         if (page == Page.CLIP) return // 剪貼簿是上下捲動，不翻頁
         if (page == Page.EMOJI) {
-            // 一個分類滑到底就接到下一個分類（像 Google 的表情鍵盤）
+            // 一個分類滑到底就接到下一個分類（常見的手機表情鍵盤的做法）
             val count = emojiPageCount()
             when {
                 emojiPage + direction in 0 until count -> emojiPage += direction

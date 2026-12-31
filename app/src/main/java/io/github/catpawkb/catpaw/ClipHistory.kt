@@ -7,7 +7,7 @@ import java.io.File
 /**
  * 剪貼簿紀錄：最近複製過的文字。
  * - 釘選的會一直留著
- * - 沒釘選的超過留存時間（設定裡選，預設 1 小時，跟 Gboard 一樣）自動刪掉，避免密碼之類的東西一直留著
+ * - 沒釘選的超過留存時間（設定裡選，預設 1 小時，參考常見手機鍵盤的做法）自動刪掉，避免密碼之類的東西一直留著
  * 只存在這支手機裡（App 的私人資料夾），不會上傳。
  */
 class ClipHistory(private val file: File, private val expireMs: Long = EXPIRE_MS) {

@@ -19,7 +19,7 @@ import kotlin.math.sin
  * 主題 = 決定每顆鍵怎麼畫。
  * 想加新造型的話，複製一個 class 改顏色、改形狀就好。
  *
- * 字的大小比例是照 Google 注音截圖量的（以一排的高度 rowH 為基準）：
+ * 字的大小比例參考常見的手機注音鍵盤（以一排的高度 rowH 為基準）：
  * 注音主字 0.38、右下小字 0.25、功能鍵文字 0.34。
  */
 abstract class KbTheme(protected val dp: Float) {
@@ -76,7 +76,7 @@ abstract class KbTheme(protected val dp: Float) {
     /** rowH：一整排的高度，用來決定字的大小 */
     abstract fun drawKey(c: Canvas, r: RectF, key: Key, label: String, pressed: Boolean, shift: Int, rowH: Float)
 
-    /** 「正在打的注音」小框框的配色（預設跟 Google 注音一樣：白底黑字） */
+    /** 「正在打的注音」小框框的配色（預設白底黑字、淡灰框：跟常見的手機注音鍵盤一樣，看起來不突兀） */
     open val readingBg = Color.WHITE
     open val readingText = Color.parseColor("#202124")
     open val readingBorder = Color.parseColor("#DADCE0")
@@ -484,7 +484,7 @@ abstract class KbTheme(protected val dp: Float) {
 
 /**
  * 經典深色（v0.54 改版「夜貓粉」）：偏黑的冷灰底、圓角方塊按鍵、膠囊形的選中標記，
- * 強調色是柔粉紅（Enter、長按選單選中的那格）。以前的版本是照 Google 注音深色版量的，太像了。
+ * 強調色是柔粉紅（Enter、長按選單選中的那格）。以前的版本配色參考常見的手機注音鍵盤深色版，太像了，所以改成現在的配色。
  */
 /**
  * 經典：深色（經典深色）、淺色（經典淺色）兩組顏色，畫法一樣。

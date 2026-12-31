@@ -106,14 +106,14 @@ class CatKeyboardView(
         Fonts.get(context, prefs.zhFont), Fonts.get(context, prefs.zhuyinFont), Fonts.get(context, prefs.enFont),
     )
     private var keyH = prefs.keyHeightDp * dp
-    // 這些比例是照 Google 注音截圖量的：上方列 40dp，按鍵區上面留 6dp、下面留 10dp
+    // 這些比例參考常見的手機注音鍵盤：上方列 40dp，按鍵區上面留 6dp、下面留 10dp
     private val topH = 40f * dp // 跟 TOP_DP 一樣
     private val padTop = 6 * dp
     private val padBottom = 10 * dp
     private val keyRects = ArrayList<KeyRect>()
 
     /**
-     * 鍵盤上方的透明區域，用來放「正在打的注音」小框框（像 Google 注音）。
+     * 鍵盤上方的透明區域，用來放「正在打的注音」小框框（常見的手機注音鍵盤也是放在這裡）。
      * 這塊不會擋到後面的 App，點下去也會穿過去（見 CatImeService.onComputeInsets）。
      */
     val floatH = 34 * dp
@@ -173,7 +173,7 @@ class CatKeyboardView(
 
     /**
      * 按鍵區永遠是 5 排的高度；符號鍵盤只有 4 排，就把每排拉高一點，
-     * 這樣切換時鍵盤不會忽高忽低（Google 注音也是這樣）。
+     * 這樣切換時鍵盤不會忽高忽低（常見的手機鍵盤也是這樣做）。
      */
     private val keyAreaH get() = keyH * 5
     private val rowH get() = keyAreaH / (if (scrollRows > 0) scrollRows + 1 else rows.size).coerceAtLeast(1)
@@ -219,7 +219,7 @@ class CatKeyboardView(
         invalidate()
     }
 
-    // ---------- 長按選單（像 Google 注音：O ㄟ o） ----------
+    // ---------- 長按選單（常見的手機鍵盤做法，例如長按 ㄟ 跳出 O ㄟ o） ----------
 
     /**
      * @param main 選項裡哪一個是原本的注音
@@ -275,7 +275,7 @@ class CatKeyboardView(
         val anchor = if (o.actions != null) downX else kr.rect.centerX()
         var left = anchor - optW * (o.default + 0.5f)
         left = left.coerceIn(0f, max(0f, cw - w))
-        // 整個選單浮在按鍵上面（像 Google 注音），手指才不會擋到選項；太上面放不下才往下壓
+        // 整個選單浮在按鍵上面（常見的手機鍵盤做法），手指才不會擋到選項；太上面放不下才往下壓
         val bottom = kr.rect.top - keyH * 0.3f
         val top = max(-floatH, bottom - keyH * 1.15f)
         return RectF(left, top, left + w, top + keyH * 1.15f)

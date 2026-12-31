@@ -35,7 +35,7 @@ class Prefs(context: Context, val file: String = ThemeStore.LIVE) {
         get() = sp.getInt("vibrate_ms", 12)
         set(v) = sp.edit().putInt("vibrate_ms", v).apply()
 
-    /** 每一排按鍵的高度（dp）。45 是照 Google 注音在 S24 Ultra 上量出來的 */
+    /** 每一排按鍵的高度（dp）。45 是參考常見的手機注音鍵盤，在 S24 Ultra 上量出來的 */
     var keyHeightDp: Int
         get() = sp.getInt("key_height_dp", 45)
         set(v) = sp.edit().putInt("key_height_dp", v).apply()
@@ -97,7 +97,7 @@ class Prefs(context: Context, val file: String = ThemeStore.LIVE) {
         set(v) = sp.edit().putString("custom_effect", v.toJson().toString()).apply()
 
     /**
-     * false（預設）＝像 Google 注音：注音顯示在鍵盤上方的小框框，選了字才送進輸入框
+     * false（預設）＝注音顯示在鍵盤上方的小框框，選了字才送進輸入框（常見的手機注音鍵盤的做法）
      * true ＝ 注音直接顯示在輸入框裡（帶底線），即時轉成中文
      */
     var inlineComposing: Boolean

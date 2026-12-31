@@ -33,7 +33,7 @@ data class Key(
 
 object Layouts {
 
-    /** "q1" → 字母 q、長按 1（像 Google 注音的英文鍵盤） */
+    /** "q1" → 字母 q、長按 1（常見的手機英文鍵盤的做法） */
     private fun letterRow(s: String) = s.split(" ").map { Key(it.substring(0, 1), sub = it.substring(1)) }
 
     /** "ㄅ1" → 主字 ㄅ、長按 1 */
@@ -48,7 +48,7 @@ object Layouts {
     private val toMain = Key("返回", Act.TO_MAIN, weight = 1.5f, style = Style.FUNC)
     private fun gap(w: Float) = Key("", Act.GAP, weight = w)
 
-    /** 照 Google 注音的直式鍵盤排列 */
+    /** 標準的大千式注音排列（直式手機鍵盤常見的 4 排、每排 10 鍵，聲調放在最上排） */
     val ZHUYIN: List<List<Key>> = listOf(
         zhuyinRow("ㄅ1 ㄉ2 ˇ3 ˋ4 ㄓ5 ˊ6 ˙7 ㄚ8 ㄞ9 ㄢ0"),
         zhuyinRow("ㄆq ㄊw ㄍe ㄐr ㄔt ㄗy ㄧu ㄛi ㄟo ㄣp"),
@@ -65,7 +65,7 @@ object Layouts {
         ),
     )
 
-    /** 照 Google 注音的英文鍵盤：沒有數字列，數字和符號都在字母的長按裡 */
+    /** 英文鍵盤：沒有數字列，數字和符號都在字母的長按裡（版面參考常見的手機注音鍵盤的英文頁） */
     val ENGLISH: List<List<Key>> = listOf(
         letterRow("q1 w2 e3 r4 t5 y6 u7 i8 o9 p0"),
         listOf(gap(0.5f)) + letterRow("a@ s* d+ f- g= h/ j# k( l)") + listOf(gap(0.5f)),
@@ -92,7 +92,7 @@ object Layouts {
     )
 
     /**
-     * 數字鍵盤（像 Google 注音）：中間大大的 1–9，左右兩排是常用符號，
+     * 數字鍵盤（版面參考常見的手機注音鍵盤）：中間大大的 1–9，左右兩排是常用符號，
      * 底下是返回、@?#（回符號鍵盤）和 0。
      */
     val NUMPAD: List<List<Key>> = run {
