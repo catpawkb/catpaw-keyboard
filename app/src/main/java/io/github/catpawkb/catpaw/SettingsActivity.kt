@@ -1671,6 +1671,7 @@ class SettingsActivity : Activity() {
         }
         subTitle("其他來源")
         note(OpenSource.OTHER_SOURCES)
+        note(OpenSource.ARTWORK_NOTE)
     }
 
     private fun subTitle(s: String) = root.addView(TextView(this).apply {

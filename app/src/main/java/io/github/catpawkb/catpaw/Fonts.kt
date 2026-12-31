@@ -71,6 +71,55 @@ object Fonts {
     }
 
     /** 上傳的結果：成功就有 id，另外附上要跟使用者說的話 */
+    // ---------- 缺字 ----------
+    // 芫荽、霞鶩文楷只留了常用字，詞庫裡又有不少罕用字（例如打 ㄨㄛ 的 猧、踒、𣁳）。
+    // 選的字型沒有這個字：依序用 App 內建的字型補（粉圓收的字最多，放第一個），都沒有才交給手機系統的字型；
+    // 連系統都沒有的字，候選字就不顯示（不然會變成方塊）。
+
+    /** App 內建的字型，選的字型缺字時依序拿來補 */
+    fun fallbacks(ctx: Context): List<Typeface> = listOf("huninn", "iansui", "wenkai").map { get(ctx, it) }
+
+    private val glyphPaint = android.graphics.Paint()
+
+    /** 這個字型（加上手機系統的備援字型）畫不畫得出這段字。測試可以換掉 */
+    @Volatile var glyphCheck: (Typeface, String) -> Boolean = { tf, s ->
+        synchronized(glyphPaint) { glyphPaint.typeface = tf; glyphPaint.hasGlyph(s) }
+    }
+
+    /** 每個字型一張表：字碼 → 1 有、2 沒有（0 還沒查過） */
+    private val glyphCache = HashMap<Typeface, android.util.SparseIntArray>()
+
+    fun has(tf: Typeface, cp: Int): Boolean {
+        val table = synchronized(glyphCache) { glyphCache.getOrPut(tf) { android.util.SparseIntArray() } }
+        synchronized(table) {
+            when (table.get(cp)) {
+                1 -> return true
+                2 -> return false
+            }
+            val ok = glyphCheck(tf, String(Character.toChars(cp)))
+            table.put(cp, if (ok) 1 else 2)
+            return ok
+        }
+    }
+
+    /** 查過的結果清掉（換了 glyphCheck 時用） */
+    fun clearGlyphCache() = synchronized(glyphCache) { glyphCache.clear() }
+
+    /** 這段字每個字都有字型畫得出來（選的字型、App 內建的字型、手機系統的字型，任何一個有就算） */
+    fun canShow(ctx: Context, text: String, chosen: Typeface? = null): Boolean {
+        val fb = fallbacks(ctx)
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            i += Character.charCount(cp)
+            if (Character.isWhitespace(cp)) continue
+            if (chosen != null && has(chosen, cp)) continue
+            if (has(Typeface.DEFAULT, cp) || fb.any { has(it, cp) }) continue
+            return false
+        }
+        return true
+    }
+
     class ImportResult(val id: String?, val message: String)
 
     fun import(ctx: Context, uri: Uri): ImportResult {
@@ -133,7 +182,11 @@ object Fonts {
  * 三組字體：中文、注音、英文和符號。
  * 畫字的時候會把一段文字切成「同一組的字連在一起」的小段，每段用自己的字體畫。
  */
-class FontSet(val zh: Typeface, val zhuyin: Typeface, val en: Typeface) {
+/**
+ * 中文、注音、英文各用的字型。
+ * @param fallbacks 選的字型缺字時，依序拿來補的字型（App 內建的；見 Fonts.fallbacks）
+ */
+class FontSet(val zh: Typeface, val zhuyin: Typeface, val en: Typeface, val fallbacks: List<Typeface> = emptyList()) {
     private val bolds = HashMap<Typeface, Typeface>()
 
     fun bold(t: Typeface): Typeface = bolds.getOrPut(t) { Typeface.create(t, Typeface.BOLD) }
@@ -147,9 +200,16 @@ class FontSet(val zh: Typeface, val zhuyin: Typeface, val en: Typeface) {
         else -> en
     }
 
+    /** 這個字用哪個字型：選的字型沒有這個字，就換第一個有的備援字型（都沒有就照舊，交給系統） */
+    private fun withFallback(tf: Typeface, cp: Int): Typeface {
+        if (fallbacks.isEmpty() || Fonts.has(tf, cp)) return tf
+        return fallbacks.firstOrNull { it !== tf && Fonts.has(it, cp) } ?: tf
+    }
+
     /** 切成 (文字, 字體) 的小段；空白和附加符號跟著前一段，不另外切 */
     fun runs(s: String): List<Pair<String, Typeface>> {
-        if (s.isEmpty() || uniform) return listOf(s to en)
+        if (s.isEmpty()) return listOf(s to en)
+        if (uniform && fallbacks.isEmpty()) return listOf(s to en)
         val out = ArrayList<Pair<String, Typeface>>()
         val sb = StringBuilder()
         var cur: Typeface? = null
@@ -157,7 +217,7 @@ class FontSet(val zh: Typeface, val zhuyin: Typeface, val en: Typeface) {
         while (i < s.length) {
             val cp = s.codePointAt(i)
             val n = Character.charCount(cp)
-            val tf = if (cur != null && attaches(cp)) cur else forCodePoint(cp)
+            val tf = if (cur != null && attaches(cp)) cur else withFallback(forCodePoint(cp), cp)
             if (cur != null && tf !== cur) {
                 out.add(sb.toString() to cur)
                 sb.setLength(0)

@@ -83,6 +83,9 @@ object OpenSource {
         ),
     )
 
+    /** 主題圖片和圖示的來源（授權頁最下面） */
+    const val ARTWORK_NOTE = "部分主題圖片與圖示由作者設計，並使用 PixAI、ChatGPT 等 AI 工具輔助製作。"
+
     /** 其他來源（沒有授權檔，但標明出處） */
     const val OTHER_SOURCES = "顏文字有一部分選自 Wepplication 特殊符號表（wepplication.github.io/tools/charMap），經過重新挑選、分類。"
 

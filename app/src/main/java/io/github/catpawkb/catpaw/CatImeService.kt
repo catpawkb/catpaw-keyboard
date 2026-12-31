@@ -522,7 +522,9 @@ class CatImeService : InputMethodService(), CatKeyboardView.Listener,
             candidates = emptyList()
         } else {
             if (inline) ic?.setComposingText(conv(e.composingText()), 1)
-            candidates = e.candidates().take(MAX_CANDIDATES)
+            // 所有字型都畫不出來的罕用字（會變成方塊）：不顯示
+            val zhFont = Fonts.get(this, prefs.zhFont)
+            candidates = e.candidates().filter { Fonts.canShow(this, it.text, zhFont) }.take(MAX_CANDIDATES)
         }
         refresh()
     }

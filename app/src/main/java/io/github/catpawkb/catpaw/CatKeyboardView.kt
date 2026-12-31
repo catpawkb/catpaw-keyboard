@@ -104,6 +104,7 @@ class CatKeyboardView(
 
     private fun loadFonts() = FontSet(
         Fonts.get(context, prefs.zhFont), Fonts.get(context, prefs.zhuyinFont), Fonts.get(context, prefs.enFont),
+        Fonts.fallbacks(context), // 選的字型缺字（罕用字）時，用 App 內建的字型補
     )
     private var keyH = prefs.keyHeightDp * dp
     // 這些比例參考常見的手機注音鍵盤：上方列 40dp，按鍵區上面留 6dp、下面留 10dp

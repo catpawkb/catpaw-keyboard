@@ -73,6 +73,10 @@ class LicensesPageTest {
         val root = a.window.decorView
         for (e in OpenSource.ENTRIES) assertNotNull(e.name, find(root) { it is TextView && it.text == e.name })
         assertNotNull(find(root) { it is TextView && it.text == OpenSource.OTHER_SOURCES })
+        // 最下面：主題圖片和圖示的來源
+        val notes = views(root).filterIsInstance<TextView>().filter { it.text.isNotEmpty() }.map { it.text.toString() }
+        val i = notes.indexOf(OpenSource.OTHER_SOURCES)
+        assertEquals("部分主題圖片與圖示由作者設計，並使用 PixAI、ChatGPT 等 AI 工具輔助製作。", notes[i + 1])
         Ui.spaceButtons(root, 8)
         fun shot(name: String) {
             root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2340, View.MeasureSpec.EXACTLY))
